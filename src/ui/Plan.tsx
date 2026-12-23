@@ -9,6 +9,7 @@ import { t } from '../lib/i18n'
 import { calDate, compareTasks, kindOf, statusesOf, statusOf } from '../lib/tasks'
 import { Empty, PRIO, Seg, tint } from './bits'
 import { DAYNAMES } from './Detail'
+import { SavedFilters } from './Filters'
 import { go, openTask, picked, setQuery, sheet, useRoute } from './state'
 import { SelectButton, TaskList } from './TaskList'
 import { ProjectSheets } from './Sheets'
@@ -38,6 +39,7 @@ export function Plan() {
       {proj && <ProjectHead p={proj} tasks={list} />}
       {proj && <ProjectSheets id={proj.id} />}
       <Seg label={t('Góc nhìn')} value={view} set={(v) => { ls.set(VIEW, v); setQuery({ view: v }, true) }} opts={[['list', t('Danh sách')], ['kanban', 'Kanban'], ['month', t('Lịch')], ['week', t('Tuần')]]} />
+      <SavedFilters />
       <div className="scrollx -mx-4 my-3 flex gap-2 px-4 py-0.5 md:mx-0 md:px-0">
         <select className={sel} aria-label={t('Lọc theo dự án')} value={pid} onChange={F('project')}><option value="">{t('Mọi dự án')}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}{proj?.archivedAt && <option value={pid}>{proj.name}</option>}</select>
         <select className={sel} aria-label={t('Lọc theo ưu tiên')} value={prio} onChange={F('prio')}><option value="">{t('Mọi ưu tiên')}</option>{([1, 2, 3] as const).map((p) => <option key={p} value={p}>{t(PRIO[p])}</option>)}</select>

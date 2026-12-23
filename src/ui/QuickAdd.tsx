@@ -1,5 +1,5 @@
 import { ls } from '../lib/storage'
-import { AlarmClock, CalendarDays, Clock, Flag, Folder, Hourglass, Inbox, Repeat as Rep, Sun, Tag } from 'lucide-react'
+import { AlarmClock, CalendarDays, Clock, Flag, Folder, Hourglass, Inbox, Link2, Repeat as Rep, Sun, Tag, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { addTask, findProject, fromParsed, useNow, useProjects, useSettings } from '../data/actions'
 import type { Priority, Repeat, Task } from '../data/types'
@@ -12,9 +12,10 @@ import { say, sheet, type Sheet } from './state'
 
 const DRAFT = 'embo-daily:draft'
 export function QuickAdd({ preset = {} }: { preset?: Extract<Sheet, { type: 'quick' }>['preset'] }) {
-  const [text, setText] = useState(() => ls.get(DRAFT) ?? '')
+  const [text, setText] = useState(() => preset.text ?? ls.get(DRAFT) ?? '')
   const [ignore, setIgnore] = useState<ReadonlySet<ChipKind>>(new Set())
   const [over, setOver] = useState<Partial<Parsed> & { projectId?: string | null }>(() => ({ ...(preset.dueDate ? { dueDate: preset.dueDate } : {}), ...(preset.dueTime ? { dueTime: preset.dueTime } : {}), ...(preset.projectId ? { projectId: preset.projectId } : {}) }))
+  const [link, setLink] = useState(preset.link ?? '')
   const [today, setToday] = useState(false)
   const now = useNow(), projects = useProjects(), cfg = useSettings()
   const base = useMemo(() => parseQuick(text, new Date(), ignore), [text, ignore, now.time])
@@ -29,12 +30,12 @@ export function QuickAdd({ preset = {} }: { preset?: Extract<Sheet, { type: 'qui
 
   const save = (inbox = false, more = false) => {
     if (!p.title.trim()) { say(t('Hãy gõ tên việc trước'), undefined, 'error'); return }
-    const extra: Partial<Task> = { projectId: proj?.id ?? null, planDate: today && !inbox ? now.day : null, ...(preset.status ? { status: preset.status } : {}) }
+    const extra: Partial<Task> = { projectId: proj?.id ?? null, planDate: today && !inbox ? now.day : null, ...(preset.status ? { status: preset.status } : {}), ...(link ? { link } : {}) }
     const patch = fromParsed(inbox ? { ...p, dueDate: null, dueTime: null, remindBefore: null, remindTime: null, repeat: null } : p, extra)
     if (!inbox && ignore.has('remind') && over.remindBefore == null) { patch.remindBefore = null; patch.remindAt = null }
     addTask(patch, newName)
     ls.del(DRAFT)
-    if (more) { setText(''); setOver({}); setIgnore(new Set()) } else sheet.set(null)
+    if (more) { setLink(''); setText(''); setOver({}); setIgnore(new Set()) } else sheet.set(null)
   }
   const repOf = (v: string): Repeat | null => { const d = p.dueDate ?? now.day; return v === 'daily' ? { freq: 'daily' } : v === 'weekly' ? { freq: 'weekly', days: [dow(d)] } : v === 'monthly' ? { freq: 'monthly', day: +d.slice(8) } : v === 'after' ? { freq: 'after', n: 7 } : null }
 
@@ -60,6 +61,7 @@ export function QuickAdd({ preset = {} }: { preset?: Extract<Sheet, { type: 'qui
             <select style={overlay} aria-label={t('Thời lượng')} value={p.duration ?? ''} onChange={(e) => set({ duration: +e.target.value || null })}><option value="">{t('Chưa ước tính')}</option>{[10, 15, 25, 30, 45, 60, 90, 120, 180].map((n) => <option key={n} value={n}>{t('{n} phút', { n })}</option>)}</select></PickChip>
           <PickChip label={t('Lặp lại')} bg="lavender" icon={<Rep size={16} />} value={p.repeat ? repeatLabel(p.repeat) : null} onClear={() => clear('repeat', { repeat: null })}>
             <select style={overlay} aria-label={t('Lặp lại')} value={p.repeat?.freq ?? ''} onChange={(e) => set({ repeat: repOf(e.target.value), dueDate: p.dueDate ?? now.day })}><option value="">{t('Không lặp')}</option><option value="daily">{t('Hằng ngày')}</option><option value="weekly">{t('Hằng tuần')}</option><option value="monthly">{t('Hằng tháng')}</option><option value="after">{t('Sau khi xong')}</option></select></PickChip>
+          {link && <span className="inline-flex max-w-full items-center rounded-full bg-sky pl-3 text-sm font-semibold"><Link2 size={16} className="mr-1.5 flex-none" /><span className="truncate">{link.replace(/^https?:\/\/(www\.)?/, '')}</span><button type="button" className="grid h-11 w-11 flex-none place-items-center" aria-label={t('Bỏ link')} onClick={() => setLink('')}><X size={15} /></button></span>}
           {p.labels.map((l) => <span key={l} className="chip min-h-11 bg-lavender px-3 text-sm"><Tag size={15} />{l}</span>)}
         </div>
         <label className="mt-4 flex min-h-12 items-center gap-3 rounded-xl bg-soft px-3 font-semibold"><Sun size={18} className="text-leaf" /><span className="flex-1">{t('Thêm vào Hôm nay')}</span><input type="checkbox" className="size-6 accent-brand" checked={today} onChange={(e) => setToday(e.target.checked)} /></label>

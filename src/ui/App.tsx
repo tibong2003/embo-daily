@@ -9,7 +9,11 @@ import { DEFAULT_STATUSES, type Priority, type StatusKind } from '../data/types'
 import { addDays, dm, dow, weekStart } from '../lib/dates'
 import { setLang, t } from '../lib/i18n'
 import { Modal, PRIO, tint } from './bits'
+import { CalendarSheet } from './Calendars'
 import { Detail } from './Detail'
+import { FilterSheet } from './Filters'
+import { FocusBar } from './Focus'
+import { useRemember } from './Resume'
 import { Goals, GoalSheet } from './Goals'
 import { Habits, HabitSheet } from './Habits'
 import { Ideas, IdeaSheet } from './Ideas'
@@ -25,6 +29,7 @@ import { AuthSheet, ImportSheet, InstallSheet, More, NavSheet, PrivacySheet, Set
 import { SheetForm, Sheets } from './Sheets'
 import { View } from './View'
 import { dragging, go, openTask, picked, picking, route, setQuery, sheet, toast, unpick, useRoute } from './state'
+import { readShare } from '../lib/share'
 import { togglePick } from './TaskRow'
 import { PlanSheet, Today } from './Today'
 
@@ -158,14 +163,17 @@ const collide: CollisionDetection = (a) => { const p = pointerWithin(a); return 
 export function App() {
   const { path, q } = useRoute(), cfg = useSettings(), sh = sheet.use(), tt = toast.use(), drag = dragging.use(), s = session.use()!, main = useRef<HTMLElement>(null)
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 320, tolerance: 8 } }))
-  useKeys()
+  useKeys(); useRemember()
   setLang(cfg.lang)
   useEffect(() => {
     const m = matchMedia('(prefers-color-scheme: dark)')
     const f = () => { const d = cfg.theme === 'dark' || (cfg.theme === 'auto' && m.matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0f1512' : '#ffffff'); ls.set('embo-daily:dark', d ? '1' : '') }
     f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f)
   }, [cfg.theme])
+  useEffect(() => { document.documentElement.style.setProperty('--fz', String([1.15, 1.3].includes(cfg.fontSize) ? cfg.fontSize : 1)) }, [cfg.fontSize])
   useEffect(() => { scrollTo(0, 0); unpick() }, [path, q.get('project')])
+  // Nút Chia sẻ của Android, Chrome, Edge mở app ở /share kèm nội dung
+  useEffect(() => { if (path !== '/share') return; const s = readShare(q); go('/', true); sheet.set({ type: 'quick', preset: s }) }, [path])
   useEffect(() => { if (q.get('new')) { setQuery({ new: null }, true); sheet.set({ type: 'quick' }) } if (q.get('plan')) { setQuery({ plan: null }, true); sheet.set({ type: 'plan' }) } }, [q])
 
   const end = (e: DragEndEvent) => {
@@ -189,6 +197,7 @@ export function App() {
         <Side />
         <main ref={main} className="page">
           {s.needLogin && <button className="mb-3 w-full rounded-xl bg-yellow px-4 py-3 text-sm font-semibold" onClick={() => sheet.set({ type: 'auth' })}>{t('Phiên đăng nhập đã hết. Dữ liệu vẫn an toàn trên máy; chạm để đăng nhập lại.')}</button>}
+          <FocusBar />
           <Page />
         </main>
         <Detail />
@@ -207,6 +216,8 @@ export function App() {
       {sh?.type === 'idea' && <IdeaSheet id={sh.id} />}
       {sh?.type === 'goal' && <GoalSheet id={sh.id} year={sh.year} />}
       {sh?.type === 'nav' && <NavSheet />}
+      {sh?.type === 'calendar' && <CalendarSheet />}
+      {sh?.type === 'filter' && <FilterSheet query={sh.query} />}
       {sh?.type === 'delete' && <DeleteProjects ids={sh.ids} />}
       {sh?.type === 'auth' && <AuthSheet />}
       {sh?.type === 'import' && <ImportSheet />}

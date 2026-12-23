@@ -1,0 +1,13 @@
+import { diffDays } from './dates'
+
+export interface Quote { t: string; by: string }
+// Tục ngữ, ca dao: vốn chung, không có tác giả riêng
+const VI = ['Có công mài sắt, có ngày nên kim.', 'Kiến tha lâu cũng đầy tổ.', 'Đi một ngày đàng, học một sàng khôn.', 'Nước chảy đá mòn.', 'Một cây làm chẳng nên non, ba cây chụm lại nên hòn núi cao.', 'Chớ thấy sóng cả mà ngã tay chèo.', 'Ai ơi giữ chí cho bền, dù ai xoay hướng đổi nền mặc ai.', 'Năng nhặt chặt bị.', 'Góp gió thành bão.', 'Tích tiểu thành đại.', 'Lửa thử vàng, gian nan thử sức.', 'Thua keo này, bày keo khác.', 'Thất bại là mẹ thành công.', 'Học thầy không tày học bạn.', 'Muốn biết phải hỏi, muốn giỏi phải học.', 'Trăm hay không bằng tay quen.', 'Tay làm hàm nhai, tay quai miệng trễ.', 'Có chí thì nên.', 'Ăn quả nhớ kẻ trồng cây.', 'Uống nước nhớ nguồn.', 'Một nghề cho chín còn hơn chín nghề.', 'Dục tốc bất đạt.', 'Chậm mà chắc.', 'Ở bầu thì tròn, ở ống thì dài.', 'Tốt gỗ hơn tốt nước sơn.', 'Lời nói chẳng mất tiền mua, lựa lời mà nói cho vừa lòng nhau.', 'Bầu ơi thương lấy bí cùng, tuy rằng khác giống nhưng chung một giàn.', 'Còn nước còn tát.', 'Hay làm thì giàu, có chí thì nên.', 'Sông có khúc, người có lúc.', 'Khéo ăn thì no, khéo co thì ấm.', 'Việc hôm nay chớ để ngày mai.', 'Đường đi khó, không khó vì ngăn sông cách núi, mà khó vì lòng người ngại núi e sông.', 'Kính già, già để tuổi cho.', 'Thuận vợ thuận chồng, tát biển Đông cũng cạn.', 'Cần cù bù thông minh.', 'Trời không phụ người có công.', 'Nhàn cư vi bất thiện.', 'Đói cho sạch, rách cho thơm.', 'Một điều nhịn, chín điều lành.']
+const EN = ['Little by little, the bird builds its nest.', 'Fall seven times, stand up eight.', 'A journey of a thousand miles begins with a single step.', 'Many hands make light work.', 'Constant dripping wears away the stone.', 'Practice makes perfect.', 'Slow and steady wins the race.', 'Where there is a will, there is a way.', 'Well begun is half done.', 'Rome was not built in a day.', 'Haste makes waste.', 'A stitch in time saves nine.', 'Smooth seas never made a skilled sailor.', 'The best time to plant a tree was twenty years ago. The second best time is now.', 'Actions speak louder than words.', 'After the rain, the ground grows firm.']
+
+/** Mỗi ngày một câu, mọi thiết bị thấy như nhau. Trích dẫn trong Thư viện xen vào giữa các câu có sẵn. */
+export function quoteOf(day: string, lang: 'vi' | 'en', mine: Quote[]): Quote {
+  const base = (lang === 'en' ? EN : VI).map((t) => ({ t, by: lang === 'en' ? 'Proverb' : 'Tục ngữ, ca dao' })), n = Math.abs(diffDays(day, '2026-01-01'))
+  if (mine.length && n % 2 === 0) return mine[(n / 2) % mine.length]
+  return base[(n * 7) % base.length]
+}

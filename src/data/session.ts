@@ -9,6 +9,7 @@ import { KINDS } from './types'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+export const SERVER = URL_ ?? ''
 export const hasServer = !!(URL_ && KEY)
 export const providers = ((import.meta.env.VITE_AUTH_PROVIDERS as string | undefined) ?? '').split(',').map((s) => s.trim()).filter(Boolean) as ('google' | 'apple')[]
 
@@ -114,14 +115,14 @@ export async function signOut(o: { wipe: boolean }) {
   await sb.removeAllChannels()
   await sb.auth.signOut({ scope: 'local' }).catch(() => {})
   await use(null)
-  if (o.wipe) await new Store(s.name, true).wipe()
+  if (o.wipe) { await new Store(s.name, true).wipe(); if (account) ls.del('embo-daily:cal:' + account.id) }
   return true
 }
 export async function deleteAccount() {
   const { error } = await (await supabase()).rpc('delete_account')
   if (error) throw error
-  const { store: s } = session.get()!
-  ls.del(SAVED)
+  const { store: s, account } = session.get()!
+  ls.del(SAVED); ls.del('embo-daily:cal:' + account?.id)
   syncer?.stop(); syncer = null
   const sb = await supabase()
   await sb.removeAllChannels()

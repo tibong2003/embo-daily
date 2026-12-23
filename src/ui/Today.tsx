@@ -2,14 +2,18 @@ import { useDroppable } from '@dnd-kit/core'
 import { Bell, ChevronRight, ListPlus, Minus, MoonStar, NotebookPen, PartyPopper, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { bumpHabit, localDay, planFor, postpone, seedSample, start, useAll, useLive, useNow, useProjectMap, useSettings, useTasks } from '../data/actions'
+import { calendars, refreshCalendars } from '../data/calendar'
 import { enablePush, pushState } from '../data/push'
+import { session } from '../data/session'
 import type { Habit, Task } from '../data/types'
 import { addDays, dmy, dow, fromMinutes, minutes } from '../lib/dates'
 import { dueToday, logId } from '../lib/habits'
 import { t } from '../lib/i18n'
+import { quoteOf } from '../lib/quotes'
 import { reviewWeek } from '../lib/stats'
 import { compareTasks, inToday, kindOf, planned, progress, score } from '../lib/tasks'
 import { DueText, Empty, Modal, PriorityChip, Ring, tint } from './bits'
+import { Resume } from './Resume'
 import { go, openTask, picked, say, sheet } from './state'
 import { TaskList } from './TaskList'
 import { TaskCard } from './TaskRow'
@@ -37,6 +41,7 @@ export function Today() {
   const over = planned(open) - cfg.capacity
   // Nhắc nhẹ vào Chủ nhật và thứ Hai, tới khi review xong
   const reviews = useLive('review'), wd = dow(now.day), review = !!cfg.reviewAt && (wd === 7 || wd === 1) && tasks.length > 0 && !reviews.some((r) => r.id === reviewWeek(now.day) && r.finishedAt)
+  const media = useLive('media'), quote = useMemo(() => (cfg.quote === 'off' ? null : cfg.quote === 'own' ? (cfg.quoteText.trim() ? { t: cfg.quoteText.trim(), by: '' } : null) : quoteOf(now.day, cfg.lang, media.flatMap((m) => m.quotes.map((x) => ({ t: x.t, by: m.title }))))), [cfg.quote, cfg.quoteText, cfg.lang, media, now.day])
   const rest = open.filter((x) => x.id !== next?.id)
   if (!tasks.length && !habits.length) return <Welcome hi={hi} />
   return (
@@ -44,6 +49,8 @@ export function Today() {
       <div className="min-w-0">
         <p className="text-sm text-mut">{t(LONGDAYS[dow(now.day) - 1])}, {dmy(now.day)}</p>
         <h1 className="text-2xl font-extrabold">{hi}{cfg.name && ', ' + cfg.name}</h1>
+        {quote && <figure className="mt-1 text-sm text-mut"><blockquote className="inline italic">“{quote.t}”</blockquote>{quote.by && <figcaption className="inline"> {quote.by}</figcaption>}</figure>}
+        <Resume />
         <section className="mt-4 flex items-center gap-4 rounded-[20px] bg-brand p-4 text-white" aria-label={t('Tiến độ')}>
           <Ring value={prog.dayDone} total={prog.dayAll} />
           <div className="min-w-0"><h2 className="font-bold">{t('Kế hoạch hôm nay')}</h2>
@@ -104,14 +111,18 @@ function Slot({ m }: { m: number }) {
   return <div ref={setNodeRef} className="drop absolute left-14 right-0" data-over={isOver} style={{ top: ((m - H0 * 60) / 60) * PX, height: PX / 2 }} />
 }
 function Timeline({ tasks }: { tasks: Task[] }) {
-  const now = useNow(), pm = useProjectMap(), sel = picked.use(), box = useRef<HTMLDivElement>(null)
+  const now = useNow(), pm = useProjectMap(), sel = picked.use(), box = useRef<HTMLDivElement>(null), cal = calendars.use(), acc = session.use()?.account?.id
+  useEffect(() => { refreshCalendars().catch((e) => console.warn('lịch', e)) }, [now, acc])
+  const events = useMemo(() => cal.cals.flatMap((c) => c.occ.filter((o) => o.day === now.day).map((o) => ({ ...o, cal: c.name, id: c.id + o.id }))), [cal, now.day])
   const items = useMemo(() => {
-    const l = tasks.flatMap((x) => {
+    const l: { x?: Task; o?: (typeof events)[number]; s: number; e: number; col: number; cols: number }[] = events.filter((o) => o.time).map((o) => { const s = Math.max(H0 * 60, Math.min(minutes(o.time!), H1 * 60 + 30)); return { o, s, e: Math.min(24 * 60, Math.max(s + 30, minutes(o.time!) + o.min)), col: 0, cols: 1 } })
+    l.push(...tasks.flatMap((x) => {
       const at = x.planDate === now.day && x.planTime ? x.planTime : x.dueDate === now.day ? x.dueTime : null
       if (!at) return []
       const s = Math.max(H0 * 60, Math.min(minutes(at), H1 * 60 + 30))
       return [{ x, s, e: s + Math.max(30, x.duration ?? 30), col: 0, cols: 1 }]
-    }).sort((a, b) => a.s - b.s)
+    }))
+    l.sort((a, b) => a.s - b.s)
     // Việc trùng giờ đứng cạnh nhau
     let group: typeof l = [], end = 0
     const close = () => { const n = Math.max(1, ...group.map((g) => g.col + 1)); group.forEach((g) => (g.cols = n)); group = [] }
@@ -123,18 +134,22 @@ function Timeline({ tasks }: { tasks: Task[] }) {
     }
     close()
     return l
-  }, [tasks, now.day])
+  }, [tasks, events, now.day])
   const y = ((minutes(now.time) - H0 * 60) / 60) * PX
   useEffect(() => { if (box.current) box.current.scrollTop = Math.max(0, y - 140) }, [])
   return (
     <section className="card min-w-0 overflow-hidden md:sticky md:top-6" aria-label={t('Lịch hôm nay')}>
-      <h2 className="flex items-center justify-between px-4 pb-1 pt-3 text-lg font-bold">{t('Lịch hôm nay')}</h2>
+      <h2 className="flex items-center justify-between px-4 pb-1 pt-3 text-lg font-bold">{t('Lịch hôm nay')}{!!acc && !cal.cals.length && <button className="-my-2 min-h-11 px-2 text-sm font-semibold text-leaf" onClick={() => sheet.set({ type: 'calendar' })}>{t('Nối lịch')}</button>}</h2>
       <p className="px-4 pb-2 text-xs text-mut">{t('Kéo việc vào khung giờ để xếp lịch')}</p>
+      {events.some((o) => !o.time) && <ul className="flex flex-wrap gap-1.5 px-4 pb-2" aria-label={t('Cả ngày')}>{events.filter((o) => !o.time).map((o) => <li key={o.id} className="chip bg-lavender" title={o.cal}><span className="truncate">{o.title || t('Bận')}</span></li>)}</ul>}
       <div ref={box} className="relative max-h-[min(560px,70dvh)] overflow-y-auto px-3 pb-3 md:max-h-[calc(100dvh-140px)]" tabIndex={0} role="group" aria-label={t('Các khung giờ')}>
         <div className="relative mt-2" style={{ height: (H1 - H0 + 1) * PX }}>
           {Array.from({ length: H1 - H0 + 1 }, (_, i) => <div key={i} className="absolute inset-x-0 border-t border-line" style={{ top: i * PX, marginLeft: 56 }}><span className="absolute -left-14 -top-2.5 text-xs text-mut">{fromMinutes((H0 + i) * 60)}</span></div>)}
           {Array.from({ length: (H1 - H0 + 1) * 2 }, (_, i) => <Slot key={i} m={H0 * 60 + i * 30} />)}
-          {items.map(({ x, s, e, col, cols }) => (
+          {items.map(({ o, s, e, col, cols }) => o && (
+            <div key={o.id} className="absolute overflow-hidden rounded-xl border-l-4 border-leaf bg-lavender px-2 py-1 text-sm leading-tight" title={[o.title, o.place, o.cal].filter(Boolean).join(' · ')} style={{ top: ((s - H0 * 60) / 60) * PX + 1, height: Math.max(28, ((e - s) / 60) * PX) - 2, left: `calc(60px + (100% - 60px) * ${col / cols})`, width: `calc((100% - 60px) / ${cols} - 4px)` }}><b className="block truncate">{o.title || t('Bận')}</b>{e - s >= 45 && <span className="block truncate text-xs">{[o.time, o.place || o.cal].filter(Boolean).join(' · ')}</span>}</div>
+          ))}
+          {items.map(({ x, s, e, col, cols }) => x && (
             <div key={x.id} className="absolute overflow-hidden rounded-xl pr-1" style={{ top: ((s - H0 * 60) / 60) * PX + 1, height: Math.max(44, ((e - s) / 60) * PX) - 2, left: `calc(60px + (100% - 60px) * ${col / cols})`, width: `calc((100% - 60px) / ${cols})`, ['--card' as string]: tint(pm.get(x.projectId ?? '')) }}>
               <div className="h-full [&>button]:h-full [&>button]:overflow-hidden [&>button]:py-1"><TaskCard task={{ ...x, dueTime: x.planTime ?? x.dueTime }} project={pm.get(x.projectId ?? '')} day={now.day} time={now.time} isPicked={sel.has(x.id)} small /></div>
             </div>
