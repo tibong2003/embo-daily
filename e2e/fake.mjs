@@ -17,7 +17,8 @@ export function fakeServer(extra = {}) {
     if (p.includes('/auth/v1/user')) return send(user)
     return send(p.startsWith('/rest/') ? [] : {})
   }
-  return { rows, user, async open(b, name, base) {
+  const put = (type, id, data) => rows.set(type + '|' + id, { type, id, data, clocks: {}, purged: false, rev: ++rev })
+  return { rows, user, put, async open(b, name, base) {
     const c = await ctxOf(b, name)
     await c.route('https://fake.supabase.co/**', handle); await c.routeWebSocket(/fake\.supabase\.co/, () => {})
     await c.addInitScript(([user, token, exp]) => { localStorage.setItem('embo-daily:account', JSON.stringify({ id: user.id, email: user.email })); localStorage.setItem('sb-fake-auth-token', JSON.stringify({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 864000, expires_at: exp, user })) }, [user, token, exp])

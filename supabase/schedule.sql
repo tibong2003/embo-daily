@@ -18,3 +18,6 @@ select cron.schedule('embo-daily-notif-clean', '27 20 * * *', 'select public.cle
 
 -- Dọn ảnh không còn ai dùng (sau khi chạy migration library_ideas_goals)
 select cron.schedule('embo-daily-images', '37 20 * * *', 'select public.clean_images()');
+
+-- Sao lưu mỗi đêm, 0 giờ 10 giờ Việt Nam (sau khi chạy migration daily_backup)
+select cron.schedule('embo-daily-backup', '10 17 * * *', 'select public.backup_all()');

@@ -4,7 +4,7 @@ import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { t } from '../lib/i18n'
 import { atom, say } from '../ui/state'
 import { Store, type Change, type ServerRow } from './store'
-import { Syncer, type SyncState, type Transport } from './sync'
+import { Syncer, syncOnce, type SyncState, type Transport } from './sync'
 import { KINDS } from './types'
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -103,6 +103,8 @@ async function startSync(acc: Account) {
   authSub = sb.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT' && saved()) session.set((x) => x && { ...x, needLogin: true }) }).data.subscription
 }
 export const syncNow = () => syncer?.request(0)
+/** Đồng bộ trọn một lượt rồi mới trả về */
+export const syncWait = () => syncOnce(store(), transport)
 
 export async function signOut(o: { wipe: boolean }) {
   const { store: s, account } = session.get()!
