@@ -10,8 +10,8 @@ export class Clock {
   }
   observe(c: string | null | undefined) {
     if (!c) return
-    const ms = +c.slice(0, 15)
+    const ms = +c.slice(0, 15), n = parseInt(c.slice(16, 20), 36) || 0
     // Bỏ qua đồng hồ quá xa tương lai để một máy sai giờ không kéo lệch máy khác
-    if (ms > this.ms && ms < this.now() + 120000) { this.ms = ms; this.n = parseInt(c.slice(16, 20), 36) || 0 }
+    if (ms > this.ms && ms < this.now() + 120000) { this.ms = ms; this.n = n } else if (ms === this.ms) this.n = Math.max(this.n, n)
   }
 }
