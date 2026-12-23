@@ -38,7 +38,7 @@ for (const d of ['iphone', 'ipadNgang', 'laptop']) {
   await p.getByLabel('Tìm tài liệu').fill('bao gia coffee'); T((await names()).join() === 'Báo giá khách Đà Lạt', 'tìm không dấu, theo cả dự án'); T((await p.getByRole('link', { name: 'trong Google Drive' }).getAttribute('href')) === 'https://drive.google.com/drive/search?q=bao%20gia%20coffee', 'tìm tiếp trong Google Drive'); await p.getByLabel('Tìm tài liệu').fill('')
   // Chromium giả lập iPhone vẫn là nhân Chromium nên cũng xem trong app; Safari thật được thử riêng bên dưới
   await p.locator('main li a', { hasText: 'KOC' }).click(); await p.locator('iframe').waitFor()
-  T((await p.locator('iframe').getAttribute('src')) === F + '1DDDDDDDDDDDDDDDDDDDDDDD/preview' && (await p.getByRole('link', { name: 'Mở bằng Google' }).getAttribute('href')).includes('1DDDD'), 'bấm là xem ngay trong app, có nút mở bằng Google')
+  T((await p.locator('iframe').getAttribute('src')).startsWith(F + '1DDDDDDDDDDDDDDDDDDDDDDD/edit') && (await p.getByRole('link', { name: 'Mở bằng Google' }).getAttribute('href')).includes('1DDDD'), 'bấm là mở để sửa ngay trong app, có nút mở bằng Google')
   if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/v-${d}.png` })
   await p.getByRole('button', { name: 'Quay lại' }).click()
   await p.waitForTimeout(200); T((await p.locator('main li', { hasText: 'KOC' }).innerText()).match(/Mở \d/), 'ghi lần mở gần nhất')
