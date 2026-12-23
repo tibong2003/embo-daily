@@ -56,5 +56,7 @@ export function weekStats(tasks: Task[], habits: Habit[], logs: LogMap, week: st
 }
 /** Việc còn tồn khi khép tuần: đã trễ, hoặc đã xếp trong tuần mà chưa xong. Trễ lâu nhất đứng trước. */
 export const leftOver = (tasks: Task[], week: string) => { const to = addDays(week, 6), at = (x: Task) => [x.dueDate, x.planDate].filter(Boolean).sort()[0]; return tasks.filter((x) => { const a = at(x); return !x.completedAt && !x.deletedAt && !!a && a <= to }).sort((a, b) => (at(a)! < at(b)! ? -1 : 1)) }
+/** Việc đã xong và còn tồn của một tuần, cho bản tóm tắt */
+export const inWeek = (tasks: Task[], week: string) => ({ done: doneIn(tasks, week, addDays(week, 6)), left: leftOver(tasks, week) })
 /** Tuần nên review: từ thứ Năm là tuần này, đầu tuần là tuần vừa qua */
 export const reviewWeek = (day: string) => { const w = weekStart(day); return diffDays(day, w) >= 3 ? w : addDays(w, -7) }

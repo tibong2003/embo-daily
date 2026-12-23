@@ -101,6 +101,8 @@ export interface Settings {
   fontSize: number
   quote: 'auto' | 'own' | 'off'
   quoteText: string
+  /** Người dùng đã tự bật trợ lý AI */
+  ai: boolean
   focusMin: number
   breakMin: number
   /** Bộ lọc đã lưu của trang Kế hoạch */
@@ -129,7 +131,7 @@ export const taskDefaults = (): Omit<Task, 'id'> => ({
 export const settingsDefaults = (): Settings => ({
   id: 'settings', name: '', lang: 'vi', theme: 'auto', capacity: 360, morning: '07:30', evening: '21:00',
   defaultRemind: 30, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, nav: null, reviewAt: '19:00',
-  fontSize: 1, quote: 'auto', quoteText: '', focusMin: 25, breakMin: 5, filters: [], last: null,
+  fontSize: 1, quote: 'auto', quoteText: '', ai: false, focusMin: 25, breakMin: 5, filters: [], last: null,
 })
 
 export const mediaDefaults = (): Omit<Media, 'id'> => ({ type: 'book', title: '', creator: '', state: 'want', progress: 0, total: null, rating: null, note: '', quotes: [], cover: null, year: '', link: '', goalId: null, finishedAt: null, createdAt: new Date().toISOString(), deletedAt: null })

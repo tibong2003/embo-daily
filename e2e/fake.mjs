@@ -29,5 +29,6 @@ export const nav = async (p, u) => { await p.evaluate((u) => { history.pushState
 /** Không tràn ngang, và mọi nút đủ 44px */
 export const fits = async (p, T, m) => {
   const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); T(o <= 0, `${m}: không tràn ngang (${o})`)
+  const d = await p.evaluate(() => { const x = document.querySelector('dialog[open]'); return x ? Math.max(0, ...[x, ...x.querySelectorAll('*')].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => e.scrollWidth - e.clientWidth)) : 0 }); T(d <= 0, `${m}: bảng không tràn ngang (${d})`)
   const l = await p.evaluate(() => [...document.querySelectorAll('main button, dialog button, dialog summary, dialog a')].filter((e) => e.offsetParent && !e.closest('.absolute')).map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute('aria-label') ?? e.innerText.slice(0, 20), Math.round(r.width), Math.round(r.height)] }).filter((x) => x[1] < 43 || x[2] < 43)); T(!l.length, `${m}: vùng chạm đủ 44px ${JSON.stringify(l.slice(0, 4))}`)
 }

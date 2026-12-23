@@ -9,7 +9,7 @@ export async function startServer() {
     create schema auth; grant usage on schema auth to anon, authenticated, service_role;
     create table auth.users (id uuid primary key default gen_random_uuid(), email text);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;`)
-  for (const f of ['20261223082256_core', '20261223082340_notifications', '20261223082458_reminder_config', '20261223092601_sheet_type', '20261223110000_library_ideas_goals', '20261223120000_review_reminder', '20261223130000_calendar', '20261223140000_daily_backup']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))
+  for (const f of ['20261223082256_core', '20261223082340_notifications', '20261223082458_reminder_config', '20261223092601_sheet_type', '20261223110000_library_ideas_goals', '20261223120000_review_reminder', '20261223130000_calendar', '20261223140000_daily_backup', '20261223150000_ai_usage']) await db.exec(readFileSync(`supabase/migrations/${f}.sql`, 'utf8'))
   const as = <T = any>(uid: string | null, sql: string, params: unknown[] = [], role = uid ? 'authenticated' : 'anon') =>
     db.transaction(async (tx) => {
       await tx.query(`select set_config('app.uid', $1, true)`, [uid ?? ''])

@@ -6,6 +6,7 @@ import { reviewDefaults, type Review as Rev } from '../data/types'
 import { addDays, dm, weekStart } from '../lib/dates'
 import { t } from '../lib/i18n'
 import { leftOver, reviewWeek, weekStats } from '../lib/stats'
+import { WeekAi } from './Assist'
 import { DueText, Empty } from './bits'
 import { Tile } from './Charts'
 import { openTask, setQuery, useRoute } from './state'
@@ -60,6 +61,8 @@ function Done({ r, again }: { r: Rev; again: () => void }) {
   return (
     <div className="grid gap-4">
       {r.stats && <Numbers s={r.stats} />}
+      {r.summary && <section><h2 className="font-bold">{t('Tóm tắt')}</h2><p className="whitespace-pre-wrap wrap-anywhere">{r.summary}</p></section>}
+      <WeekAi r={r} />
       {ASK.filter(([k]) => r[k]).map(([k, l]) => <section key={k}><h2 className="font-bold">{t(l)}</h2><p className="whitespace-pre-wrap wrap-anywhere">{r[k]}</p></section>)}
       {r.top.some((x) => x.t.trim()) && <section><h2 className="font-bold">{t('3 ưu tiên cho tuần tới')}</h2><ol className="mt-1 grid gap-1">{r.top.filter((x) => x.t.trim()).map((x) => { const k = store().get('task', x.task); return <li key={x.id} className="flex min-h-11 items-center gap-2">{k?.completedAt ? <Check size={18} className="flex-none text-leaf" /> : <span className="size-2 flex-none rounded-full bg-leaf" />}{k && !k.deletedAt ? <button className="min-h-11 min-w-0 underline wrap-anywhere" onClick={() => openTask(k.id)}>{x.t}</button> : <span className="min-w-0 wrap-anywhere">{x.t}</span>}</li> })}</ol></section>}
       <button className="btn" onClick={again}>{t('Sửa review này')}</button>
