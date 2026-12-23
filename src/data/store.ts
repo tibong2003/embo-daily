@@ -1,0 +1,157 @@
+import { Clock } from './hlc'
+import { DailyDB, type Pending, type Row } from './db'
+import { KINDS, type Kind, type Kinds } from './types'
+
+export type Change = { [K in Kind]: { kind: K; id: string; patch: Partial<Kinds[K]> } }[Kind]
+export type Snapshot = { kind: Kind; id: string; patch: any; existed: boolean }
+export interface ServerRow { type: Kind; id: string; data: any; rev: number; purged: boolean; hlc: string | null }
+
+const rkey = (k: string, id: string) => `${k}|${id}`
+const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
+
+/**
+ * Kho dữ liệu trên máy: đọc từ bộ nhớ (nhanh), ghi xuống IndexedDB cùng hàng đợi đồng bộ trong một giao dịch.
+ * Trạng thái trên máy = bản của máy chủ + các trường đang chờ đẩy.
+ */
+export class Store {
+  db: DailyDB
+  clock!: Clock
+  device = ''
+  ready = false
+  private maps = Object.fromEntries(KINDS.map((k) => [k, new Map()])) as { [K in Kind]: Map<string, Kinds[K]> }
+  private arrays: Partial<Record<Kind, any[]>> = {}
+  private listeners = new Set<() => void>()
+  private inflight = new Set<{ kind: Kind; id: string; patch: any }[]>()
+  private chain: Promise<unknown> = Promise.resolve()
+  private channel: BroadcastChannel | null = null
+  onLocalChange: () => void = () => {}
+  onError: (e: unknown) => void = (e) => console.error(e)
+
+  constructor(readonly name: string, readonly syncable: boolean) { this.db = new DailyDB(name) }
+
+  async open() {
+    await this.db.open()
+    const dev = await this.db.meta.get('device')
+    this.device = dev?.value ?? crypto.randomUUID().replace(/-/g, '').slice(0, 10)
+    if (!dev) await this.db.meta.put({ key: 'device', value: this.device })
+    this.clock = new Clock(this.device)
+    await this.reload()
+    if (typeof BroadcastChannel !== 'undefined') {
+      this.channel = new BroadcastChannel('embo-daily:' + this.name)
+      this.channel.onmessage = (e) => (e.data === 'reload' ? this.reload() : this.accept(e.data as Row[]))
+    }
+    this.ready = true
+    this.emit()
+    return this
+  }
+  async reload() {
+    for (const k of KINDS) this.maps[k].clear()
+    await this.db.records.each((r) => { this.maps[r.kind]?.set(r.id, r.data) })
+    this.arrays = {}
+    this.emit()
+  }
+  close() { this.channel?.close(); this.db.close() }
+
+  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn) } }
+  private emit() { this.listeners.forEach((f) => f()) }
+  get<K extends Kind>(kind: K, id: string | null | undefined): Kinds[K] | undefined { return id ? this.maps[kind].get(id) : undefined }
+  /** Mảng ổn định theo tham chiếu tới khi loại đó thay đổi (hợp với useSyncExternalStore) */
+  all<K extends Kind>(kind: K): Kinds[K][] { return (this.arrays[kind] ??= [...this.maps[kind].values()]) }
+
+  private setMem(kind: Kind, id: string, data: any | null) {
+    const m = this.maps[kind] as Map<string, any>
+    if (data) m.set(id, data); else m.delete(id)
+    delete this.arrays[kind]
+  }
+  /** Nhận bản ghi từ tab khác hoặc máy chủ, giữ lại thay đổi đang ghi dở của tab này */
+  private accept(rows: Row[]) {
+    for (const r of rows) {
+      let data = r.data
+      if (data) for (const batch of this.inflight) for (const c of batch) if (c.kind === r.kind && c.id === r.id) data = { ...data, ...c.patch }
+      this.setMem(r.kind, r.id, data)
+    }
+    if (rows.length) this.emit()
+  }
+
+  /** Ghi thay đổi; trả về ảnh chụp giá trị cũ để hoàn tác. */
+  mutate(changes: Change[]): Snapshot[] {
+    const before: Snapshot[] = [], batch: { kind: Kind; id: string; patch: any }[] = [], pend: Pending[] = []
+    for (const c of changes) {
+      const old = this.maps[c.kind].get(c.id) as any
+      const patch: any = {}
+      for (const [f, v] of Object.entries(c.patch)) if (f !== 'id' && v !== undefined && (!old || !same(old[f], v))) patch[f] = v
+      if (!Object.keys(patch).length) continue
+      before.push({ kind: c.kind, id: c.id, existed: !!old, patch: Object.fromEntries(Object.keys(patch).map((f) => [f, old?.[f] ?? null])) })
+      this.setMem(c.kind, c.id, { ...(old ?? { id: c.id }), ...patch })
+      batch.push({ kind: c.kind, id: c.id, patch })
+      if (this.syncable) for (const [field, v] of Object.entries(patch))
+        pend.push({ key: `${rkey(c.kind, c.id)}|${field}`, rec: rkey(c.kind, c.id), kind: c.kind, id: c.id, field, v, t: this.clock.tick() })
+    }
+    if (!batch.length) return before
+    this.emit()
+    this.inflight.add(batch)
+    this.chain = this.chain.then(async () => {
+      const rows: Row[] = []
+      await this.db.transaction('rw', this.db.records, this.db.outbox, async () => {
+        const olds = await this.db.records.bulkGet(batch.map((b) => [b.kind, b.id] as [string, string]))
+        const merged = new Map<string, Row>()
+        batch.forEach((b, i) => {
+          const k = rkey(b.kind, b.id), base = merged.get(k)?.data ?? olds[i]?.data ?? { id: b.id }
+          merged.set(k, { kind: b.kind, id: b.id, data: { ...base, ...b.patch } })
+        })
+        rows.push(...merged.values())
+        await this.db.records.bulkPut(rows)
+        if (pend.length) await this.db.outbox.bulkPut(pend)
+      })
+      this.channel?.postMessage(rows)
+    }).catch((e) => this.onError(e)).finally(() => { this.inflight.delete(batch) })
+    this.onLocalChange()
+    return before
+  }
+  revert(snaps: Snapshot[]) {
+    return this.mutate([...snaps].reverse().map((s) =>
+      ({ kind: s.kind, id: s.id, patch: s.existed ? s.patch : { deletedAt: new Date().toISOString() } }) as Change))
+  }
+  flush() { return this.chain }
+
+  // --- Phía đồng bộ
+  async pending(limit = 400) { await this.chain; return this.db.outbox.limit(limit).toArray() }
+  /** Chỉ xoá khỏi hàng đợi nếu trường đó chưa bị sửa tiếp trong lúc đang đẩy */
+  async acked(sent: Pending[]) {
+    await this.db.transaction('rw', this.db.outbox, async () => {
+      const cur = await this.db.outbox.bulkGet(sent.map((s) => s.key))
+      await this.db.outbox.bulkDelete(sent.filter((s, i) => cur[i]?.t === s.t).map((s) => s.key))
+    })
+  }
+  async cursor(): Promise<number> { return (await this.db.meta.get('cursor'))?.value ?? 0 }
+  async applyServer(rows: ServerRow[], cursor: number) {
+    await this.chain
+    const out: Row[] = []
+    await this.db.transaction('rw', this.db.records, this.db.outbox, this.db.meta, async () => {
+      const pend = await this.db.outbox.where('rec').anyOf(rows.map((r) => rkey(r.type, r.id))).toArray()
+      const by = new Map<string, any>()
+      for (const p of pend) by.set(p.rec, { ...by.get(p.rec), [p.field]: p.v })
+      for (const r of rows) {
+        if (!KINDS.includes(r.type)) continue
+        if (r.purged) out.push({ kind: r.type, id: r.id, data: null })
+        else out.push({ kind: r.type, id: r.id, data: { ...r.data, id: r.id, ...by.get(rkey(r.type, r.id)) } })
+      }
+      const dead = out.filter((o) => !o.data)
+      await this.db.records.bulkPut(out.filter((o) => o.data))
+      await this.db.records.bulkDelete(dead.map((d) => [d.kind, d.id] as [string, string]))
+      if (dead.length) await this.db.outbox.where('rec').anyOf(dead.map((d) => rkey(d.kind, d.id))).delete()
+      await this.db.meta.put({ key: 'cursor', value: cursor })
+    })
+    for (const r of rows) this.clock.observe(r.hlc)
+    this.accept(out)
+    this.channel?.postMessage(out)
+  }
+  /** Xoá hẳn khỏi máy (thùng rác quá 30 ngày ở chế độ chỉ-trên-máy) */
+  async drop(ids: { kind: Kind; id: string }[]) {
+    await this.chain
+    await this.db.records.bulkDelete(ids.map((d) => [d.kind, d.id] as [string, string]))
+    const rows = ids.map((d) => ({ ...d, data: null }))
+    this.accept(rows); this.channel?.postMessage(rows)
+  }
+  async wipe() { await this.chain; this.channel?.close(); await this.db.delete() }
+}
