@@ -72,7 +72,7 @@ async function laptop() {
   // CSV dán từ Google Sheet
   await nav(p, '/settings'); await p.getByRole('button', { name: 'Nhập dữ liệu' }).click(); await p.getByLabel('Dán bảng vào đây').fill('Tên công việc\tDự án\tDeadline\tTrạng thái\nViệc từ Sheet\tKhách Mới\t30/12/2026\tĐang làm\nViệc thứ hai\tKhách Mới\t\tĐã xong'); await p.getByRole('button', { name: 'Tiếp tục' }).click(); await p.getByRole('button', { name: 'Nhập 2 dòng' }).click(); await p.waitForTimeout(150); T(await row(p, 'Việc từ Sheet').getByText('Khách Mới').isVisible() && await p.locator('.side').getByText('Khách Mới').count() === 1, 'nhập từ Google Sheet, tạo dự án một lần')
   await nav(p, '/settings'); const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Sao lưu JSON' }).click()]); const file = await dl.path()
-  const c3 = await ctxOf(b, 'laptop'), q = await c3.newPage(); await q.goto(base); await q.getByText('Nhập từ Google Sheet').click(); await q.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: (await import('node:fs')).readFileSync(file) }); await q.waitForTimeout(200); await nav(q, '/plan?view=list'); T(await row(q, 'Việc từ Sheet').isVisible(), 'sao lưu JSON rồi nhập lại trên máy khác'); await c3.close()
+  const c3 = await ctxOf(b, 'laptop'), q = await c3.newPage(); await q.goto(base); await q.getByText('Nhập từ Excel').click(); await q.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: (await import('node:fs')).readFileSync(file) }); await q.waitForTimeout(200); await nav(q, '/plan?view=list'); T(await row(q, 'Việc từ Sheet').isVisible(), 'sao lưu JSON rồi nhập lại trên máy khác'); await c3.close()
   // Ngoại tuyến
   await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(500); await p.reload(); await p.context().setOffline(true); await p.reload(); await p.locator('main h1').waitFor(); await nav(p, '/plan?view=list'); await K('n'); await p.keyboard.type('Ghi lúc mất mạng'); await K('Enter'); await p.waitForTimeout(100); await p.reload(); await p.locator('main h1').waitFor(); await p.waitForTimeout(150); T(await row(p, 'Ghi lúc mất mạng').isVisible(), 'mất mạng vẫn mở được app, ghi việc và còn nguyên sau khi tải lại')
   await p.context().setOffline(false)
@@ -81,7 +81,7 @@ async function laptop() {
 }
 async function perf() {
   const c = await ctxOf(b, 'laptop'), p = await c.newPage(), log = [], T = (x, m) => log.push([x, 'Tải nặng: ' + m])
-  await p.goto(base); await p.getByText('Nhập từ Google Sheet').click()
+  await p.goto(base); await p.getByText('Nhập từ Excel').click()
   const rows = ['Tên công việc,Dự án,Hạn,Trạng thái', ...Array.from({ length: 10000 }, (_, i) => `Công việc số ${i},Dự án ${i % 12},${(i % 28) + 1}/${(i % 12) + 1}/2027,${i % 3 ? 'Chưa làm' : 'Đã xong'}`)].join('\n')
   await p.locator('dialog input[type=file]').setInputFiles({ name: 'lon.csv', mimeType: 'text/csv', buffer: Buffer.from(rows) }); await p.waitForTimeout(300); await p.getByRole('button', { name: /Nhập 10000/ }).click(); await p.locator('main .row').first().waitFor({ timeout: 20000 }); await p.waitForTimeout(3000)
   const t0 = Date.now(); await p.reload(); await p.locator('main .row').first().waitFor(); T(Date.now() - t0 < 1500, `mở app với 10.000 việc: ${Date.now() - t0} ms`)
