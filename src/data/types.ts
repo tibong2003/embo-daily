@@ -62,7 +62,7 @@ export interface Habit {
   deletedAt: string | null
 }
 export interface HabitLog { id: string; habitId: string; date: string; count: number; skip: boolean; deletedAt: string | null }
-/** Bảng tính trong mục "Bảng tính": chỉ lưu tên và link, không lưu nội dung */
+/** Link trong mục "Tài liệu" (Google Sheets, Docs, …): chỉ lưu tên và link, không lưu nội dung */
 export interface SheetDoc { id: string; name: string; url: string; projectId: string | null; pinned: boolean; openedAt: string | null; createdAt: string; deletedAt: string | null }
 export interface Settings {
   id: 'settings'

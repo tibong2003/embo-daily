@@ -1,4 +1,4 @@
-import { cleanLink, findSheets, sameFile, sortSheets } from '../src/lib/sheets'
+import { cleanLink, docType, findSheets, previewUrl, sameFile, sortSheets } from '../src/lib/sheets'
 import type { SheetDoc } from '../src/data/types'
 import { describe, expect, it } from 'vitest'
 import { taskDefaults, type Habit, type HabitLog, type Task } from '../src/data/types'
@@ -90,6 +90,14 @@ describe('bảng tính', () => {
     expect(sameFile(g + '/edit#gid=1', g.replace('/d/', '/u/2/d/') + '/view')).toBe(true)
     expect(sameFile(g, g + 'yz')).toBe(false)
     expect(sameFile('https://a.vn/1', 'https://a.vn/2')).toBe(false)
+  })
+  it('bản xem của tệp Google, giữ đúng tài khoản; link khác thì không nhúng', () => {
+    const id = '1AbCdEfGhIjKlMnOpQrStUvWx'
+    expect(previewUrl(g + '/edit?usp=sharing#gid=3')).toBe(g + '/preview')
+    expect(previewUrl(`https://docs.google.com/document/u/1/d/${id}/edit?resourcekey=0-ab`)).toBe(`https://docs.google.com/document/u/1/d/${id}/preview?resourcekey=0-ab`)
+    expect(previewUrl(`https://drive.google.com/file/d/${id}/view`)).toBe(`https://drive.google.com/file/d/${id}/preview`)
+    for (const x of ['https://a.vn/x', `https://docs.google.com.ke-gian.vn/document/d/${id}/edit`, `https://drive.google.com/drive/folders/${id}`]) expect(previewUrl(x)).toBeNull()
+    expect([g, `https://docs.google.com/document/d/${id}`, 'https://a.vn/'].map(docType)).toEqual(['sheet', 'doc', 'other'])
   })
   it('ghim trước, rồi mới mở gần đây; tìm không dấu theo tên và dự án', () => {
     const a = [S({ name: 'Cũ', openedAt: '2026-01-02' }), S({ name: 'Mới', openedAt: '2026-03-01' }), S({ name: 'Ghim', pinned: true }), S({ name: 'Đăng bài', createdAt: '2026-02-01', projectId: 'p' })]

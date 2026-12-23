@@ -1,6 +1,6 @@
 import { ls } from '../lib/storage'
 import { useDroppable } from '@dnd-kit/core'
-import { ChevronLeft, ChevronRight, Inbox as InboxIcon, Pencil, Plus, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox as InboxIcon, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { moveTo, useNow, useProjectMap, useProjects, useTasks } from '../data/actions'
 import { DEFAULT_STATUSES, type Project, type Status, type Task } from '../data/types'
@@ -10,7 +10,7 @@ import { calDate, compareTasks, kindOf, statusesOf, statusOf } from '../lib/task
 import { Empty, PRIO, Seg, tint } from './bits'
 import { DAYNAMES } from './Detail'
 import { openTask, picked, setQuery, sheet, useRoute } from './state'
-import { TaskList } from './TaskList'
+import { SelectButton, TaskList } from './TaskList'
 import { ProjectSheets } from './Sheets'
 import { TaskCard } from './TaskRow'
 import { LONGDAYS } from './Today'
@@ -32,6 +32,7 @@ export function Plan() {
       <div className="mb-3 flex items-center gap-2">
         <h1 className="min-w-0 flex-1 truncate text-2xl font-extrabold">{proj ? `${proj.icon} ${proj.name}`.trim() : t('Kế hoạch')}</h1>
         {proj && <button className="icon" aria-label={t('Sửa dự án')} onClick={() => sheet.set({ type: 'project', id: proj.id })}><Pencil size={20} /></button>}
+        {proj && <button className="icon text-hot" aria-label={t('Xoá dự án')} title={t('Xoá dự án')} onClick={() => sheet.set({ type: 'delete', ids: [proj.id] })}><Trash2 size={20} /></button>}
         <button className="icon" aria-label={t('Tìm kiếm')} onClick={() => sheet.set({ type: 'palette' })}><Search size={20} /></button>
       </div>
       {proj && <ProjectHead p={proj} tasks={list} />}
@@ -88,7 +89,7 @@ function List({ tasks, pid }: { tasks: Task[]; pid: string }) {
   }, [tasks, by, now.day, pm, pid])
   return (
     <div>
-      <div className="mb-1 flex justify-end"><label className="inline-flex items-center gap-2 text-sm text-mut">{t('Nhóm theo')}<select className="min-h-11 rounded-xl bg-soft px-2 text-sm! font-semibold text-ink" value={by} onChange={(e) => setQuery({ group: e.target.value }, true)}><option value="date">{t('ngày')}</option><option value="project">{t('dự án')}</option><option value="status">{t('trạng thái')}</option></select></label></div>
+      <div className="mb-1 flex items-center justify-between gap-2"><SelectButton tasks={tasks} /><label className="inline-flex items-center gap-2 text-sm text-mut">{t('Nhóm theo')}<select className="min-h-11 rounded-xl bg-soft px-2 text-sm! font-semibold text-ink" value={by} onChange={(e) => setQuery({ group: e.target.value }, true)}><option value="date">{t('ngày')}</option><option value="project">{t('dự án')}</option><option value="status">{t('trạng thái')}</option></select></label></div>
       {!tasks.length && <Empty icon={<Plus />} title={t('Chưa có việc nào ở đây')}>{t('Bấm nút + để thêm việc.')}</Empty>}
       {groups.map((g) => (
         <details key={by + g.k} open={g.k !== 'done'} className="mb-4">
@@ -183,7 +184,7 @@ export function Inbox() {
   const items = useInbox(), now = useNow(), projects = useProjects()
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-extrabold">{t('Chưa xếp ngày')}</h1>
+      <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{t('Chưa xếp ngày')}</h1><SelectButton tasks={items} /></div>
       <p className="mb-4 text-sm text-mut">{t('Việc chưa có ngày nằm ở đây. Cho mỗi việc một ngày là xong.')}</p>
       {!items.length && <Empty icon={<InboxIcon />} title={t('Không còn việc nào chưa xếp ngày')}>{t('Mọi việc đều đã có ngày.')}</Empty>}
       <div className="grid gap-4">{items.slice(0, 100).map((x) => (

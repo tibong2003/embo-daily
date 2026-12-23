@@ -1,6 +1,6 @@
 import { ls } from '../lib/storage'
 import { DndContext, DragOverlay, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from '@dnd-kit/core'
-import { CalendarCheck2, CalendarDays, Check, CheckCheck, Ellipsis, Flame, Folder, Inbox as InboxIcon, Plus, Search, Settings2, Table2, Trash2, X } from 'lucide-react'
+import { CalendarCheck2, CalendarDays, Check, CheckCheck, Ellipsis, Files, Flame, Folder, Inbox as InboxIcon, Plus, Search, Settings2, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { editTasks, planFor, moveTo, postpone, setDone, setStatus, trash, useNow, useProjects, useSettings } from '../data/actions'
@@ -13,11 +13,12 @@ import { Detail } from './Detail'
 import { Habits, HabitSheet } from './Habits'
 import { Palette } from './Palette'
 import { Inbox, Plan, useInbox } from './Plan'
-import { Projects, ProjectSheet } from './Projects'
+import { DeleteProjects, Projects, ProjectSheet } from './Projects'
 import { QuickAdd } from './QuickAdd'
 import { AuthSheet, ImportSheet, InstallSheet, More, PrivacySheet, Settings, SyncBadge, Trash } from './Settings'
 import { SheetForm, Sheets } from './Sheets'
-import { dragging, go, openTask, picked, route, setQuery, sheet, toast, useRoute } from './state'
+import { View } from './View'
+import { dragging, go, openTask, picked, picking, route, setQuery, sheet, toast, unpick, useRoute } from './state'
 import { togglePick } from './TaskRow'
 import { PlanSheet, Today } from './Today'
 
@@ -40,7 +41,7 @@ function Side() {
       {nav('/inbox', <InboxIcon size={22} />, t('Chưa xếp ngày'), path === '/inbox', n)}
       {nav('/habits', <Flame size={22} />, t('Thói quen'), path === '/habits')}
       {nav('/projects', <Folder size={22} />, t('Dự án'), path === '/projects')}
-      {nav('/sheets', <Table2 size={22} />, t('Bảng tính'), path === '/sheets')}
+      {nav('/sheets', <Files size={22} />, t('Tài liệu'), path === '/sheets' || path === '/view')}
       <div className="rail">{nav('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash'].includes(path))}</div>
       <div className="wide">
         <div className="mt-3 grid">{projects.map((p) => <SideProject key={p.id} id={p.id} name={p.name} color={tint(p)} on={path === '/plan' && q.get('project') === p.id} />)}</div>
@@ -69,31 +70,33 @@ function Tabs() {
       {tab('/plan', <CalendarDays size={22} />, t('Kế hoạch'), path === '/plan')}
       <button className="mx-auto -mt-5 grid size-15 place-items-center rounded-full border-4 border-bg bg-rose text-white" aria-label={t('Thêm việc')} onClick={openQuick}><Plus size={28} /></button>
       {tab('/habits', <Flame size={22} />, t('Thói quen'), path === '/habits')}
-      {tab('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash', '/inbox', '/projects', '/sheets'].includes(path), n > 0)}
+      {tab('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash', '/inbox', '/projects', '/sheets', '/view'].includes(path), n > 0)}
     </nav>
   )
 }
 
 function BulkBar() {
-  const sel = picked.use(), projects = useProjects(), now = useNow()
-  if (!sel.size) return null
-  const ids = [...sel], off = () => picked.set(new Set()), S = 'min-h-11 max-w-36 flex-none rounded-full border border-line bg-card px-3 text-sm! font-semibold text-ink'
+  const sel = picked.use(), on = picking.use(), projects = useProjects(), now = useNow()
+  if (!sel.size && !on) return null
+  const ids = [...sel], off = unpick, S = 'min-h-11 max-w-36 flex-none rounded-full border border-line bg-card px-3 text-sm! font-semibold text-ink'
   return (
-    <div role="toolbar" aria-label={t('Sửa nhiều việc')} className="fixed inset-x-2 bottom-[calc(72px+var(--safe-b))] z-25 mx-auto flex max-w-3xl items-center gap-2 overflow-x-auto rounded-2xl bg-brand p-2 text-white shadow-lg md:bottom-4">
-      <button className="icon" aria-label={t('Bỏ chọn')} onClick={off}><X size={20} /></button><b className="flex-none text-sm">{t('{n} đã chọn', { n: ids.length })}</b>
+    <div data-bulk role="toolbar" aria-label={t('Sửa nhiều việc')} className="fixed inset-x-2 bottom-[calc(72px+var(--safe-b))] z-25 mx-auto flex max-w-3xl items-center gap-2 overflow-x-auto rounded-2xl bg-brand p-2 text-white shadow-lg md:bottom-4">
+      <button className="icon" aria-label={t('Bỏ chọn')} onClick={off}><X size={20} /></button><b className="flex-none pr-2 text-sm">{ids.length ? t('{n} đã chọn', { n: ids.length }) : t('Chạm vào việc để chọn')}</b>
+      {ids.length > 0 && <>
+      <button className="btn danger flex-none px-3! text-sm!" onClick={() => { trash(ids); off() }}><Trash2 size={16} />{t('Xoá')}</button>
       <button className="btn flex-none px-3! text-sm!" onClick={() => { setDone(ids, true); off() }}><Check size={16} />{t('Xong')}</button>
       <button className="btn flex-none px-3! text-sm!" onClick={() => sheet.set({ type: 'reschedule', ids })}><CalendarDays size={16} />{t('Ngày')}</button>
       <select className={S} aria-label={t('Đổi dự án')} value="" onChange={(e) => { editTasks(ids, { projectId: e.target.value === '-' ? null : e.target.value }, t('Đã đổi dự án')); off() }}><option value="" disabled>{t('Dự án')}</option><option value="-">{t('Không có dự án')}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
       <select className={S} aria-label={t('Đổi trạng thái')} value="" onChange={(e) => { setStatus(ids, '', e.target.value as StatusKind); off() }}><option value="" disabled>{t('Trạng thái')}</option>{DEFAULT_STATUSES.map((s) => <option key={s.id} value={s.kind}>{t(s.name)}</option>)}</select>
       <select className={S} aria-label={t('Đổi ưu tiên')} value="" onChange={(e) => { editTasks(ids, { priority: +e.target.value as Priority }, t('Đã đổi ưu tiên')); off() }}><option value="" disabled>{t('Ưu tiên')}</option>{([1, 2, 3] as const).map((p) => <option key={p} value={p}>{t(PRIO[p])}</option>)}</select>
       <button className="btn flex-none px-3! text-sm!" onClick={() => { planFor(ids, now.day); off() }}>{t('Làm hôm nay')}</button>
-      <button className="icon" aria-label={t('Xoá')} onClick={() => { trash(ids); off() }}><Trash2 size={20} /></button>
+      </>}
     </div>
   )
 }
 
 function Reschedule({ ids }: { ids: string[] }) {
-  const { day } = useNow(), done = () => { sheet.set(null); picked.set(new Set()) }
+  const { day } = useNow(), done = () => { sheet.set(null); unpick() }
   const opts: [string, string][] = [['Hôm nay', day], ['Ngày mai', addDays(day, 1)], ['Ngày kia', addDays(day, 2)], ['Cuối tuần', dow(day) >= 6 ? day : addDays(weekStart(day), 5)], ['Thứ Hai tới', addDays(weekStart(day), 7)], ['Tuần sau nữa', addDays(weekStart(day), 14)]]
   return (
     <Modal title={ids.length > 1 ? t('Dời {n} việc', { n: ids.length }) : t('Dời việc')}>
@@ -104,7 +107,7 @@ function Reschedule({ ids }: { ids: string[] }) {
   )
 }
 
-export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D, S', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án, Bảng tính'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
+export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D, S', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án, Tài liệu'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
 
 function useKeys() {
   useEffect(() => {
@@ -117,8 +120,8 @@ function useKeys() {
       if (sheet.get()) return
       const typing = el.matches?.('textarea, select, [contenteditable], input:not([type=checkbox])')
       const ids = picked.get().size ? [...picked.get()] : cur() ? [cur()!] : []
-      if (mod && k === 'enter') { e.preventDefault(); if (ids.length) { setDone(ids, !store().get('task', ids[0])?.completedAt); picked.set(new Set()) } return }
-      if (k === 'escape') { if (typing) el.blur(); else if (picked.get().size) picked.set(new Set()); else if (route().q.get('task')) openTask(null); return }
+      if (mod && k === 'enter') { e.preventDefault(); if (ids.length) { setDone(ids, !store().get('task', ids[0])?.completedAt); unpick() } return }
+      if (k === 'escape') { if (typing) el.blur(); else if (picked.get().size || picking.get()) unpick(); else if (route().q.get('task')) openTask(null); return }
       if (typing) return
       if (mod && k === 'z' && !e.shiftKey) { const x = toast.get(); if (x?.undo && !x.label) { e.preventDefault(); x.undo() } return }
       if (mod || e.altKey) return
@@ -128,7 +131,7 @@ function useKeys() {
         j: () => step(1), k: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1),
         e: () => { if (!ids[0]) return; openTask(ids[0]); setTimeout(() => { const i = document.querySelector<HTMLTextAreaElement>('.detail [data-field=title]'); i?.focus(); i?.setSelectionRange(i.value.length, i.value.length) }, 30) },
         x: () => ids[0] && togglePick(cur()!), t: () => planFor(ids, store().get('task', ids[0])?.planDate ? null : new Date().toLocaleDateString('sv')), d: () => sheet.set({ type: 'reschedule', ids }),
-        delete: () => { trash(ids); picked.set(new Set()) }, backspace: () => { trash(ids); picked.set(new Set()) },
+        delete: () => { trash(ids); unpick() }, backspace: () => { trash(ids); unpick() },
         ...Object.fromEntries([0, 1, 2, 3].map((p) => [String(p), () => editTasks(ids, { priority: (p || null) as Priority | null }, t('Đã đổi ưu tiên'))])),
       }
       const f = act[k]
@@ -159,7 +162,7 @@ export function App() {
     const f = () => { const d = cfg.theme === 'dark' || (cfg.theme === 'auto' && m.matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0f1512' : '#ffffff'); ls.set('embo-daily:dark', d ? '1' : '') }
     f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f)
   }, [cfg.theme])
-  useEffect(() => { scrollTo(0, 0); picked.set(new Set()) }, [path, q.get('project')])
+  useEffect(() => { scrollTo(0, 0); unpick() }, [path, q.get('project')])
   useEffect(() => { if (q.get('new')) { setQuery({ new: null }, true); sheet.set({ type: 'quick' }) } if (q.get('plan')) { setQuery({ plan: null }, true); sheet.set({ type: 'plan' }) } }, [q])
 
   const end = (e: DragEndEvent) => {
@@ -173,13 +176,13 @@ export function App() {
     else if (o.date) moveTo(ids, o.date)
     else if (o.slot) planFor(ids, new Date().toLocaleDateString('sv'), o.slot)
     else if (o.project) editTasks(ids, { projectId: o.project }, t('Đã đổi dự án'))
-    picked.set(new Set())
+    unpick()
   }
-  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/sheets': Sheets, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
+  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/sheets': Sheets, '/view': View, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
   return (
     <DndContext sensors={sensors} collisionDetection={collide} autoScroll={{ threshold: { x: 0.12, y: 0.12 } }}
       onDragStart={(e) => { const id = e.active.data.current!.task as string, p = picked.get(); dragging.set(p.has(id) ? [...p] : [id]); navigator.vibrate?.(10) }} onDragCancel={() => dragging.set(null)} onDragEnd={end}>
-      <div className="shell" key={s.store.name + cfg.lang}>
+      <div className="shell" data-wide={path === '/view' || undefined} key={s.store.name + cfg.lang}>
         <Side />
         <main ref={main} className="page">
           {s.needLogin && <button className="mb-3 w-full rounded-xl bg-yellow px-4 py-3 text-sm font-semibold" onClick={() => sheet.set({ type: 'auth' })}>{t('Phiên đăng nhập đã hết. Dữ liệu vẫn an toàn trên máy; chạm để đăng nhập lại.')}</button>}
@@ -197,6 +200,7 @@ export function App() {
       {sh?.type === 'project' && <ProjectSheet id={sh.id} />}
       {sh?.type === 'habit' && <HabitSheet id={sh.id} />}
       {sh?.type === 'sheet' && <SheetForm id={sh.id} />}
+      {sh?.type === 'delete' && <DeleteProjects ids={sh.ids} />}
       {sh?.type === 'auth' && <AuthSheet />}
       {sh?.type === 'import' && <ImportSheet />}
       {sh?.type === 'install' && <InstallSheet />}
