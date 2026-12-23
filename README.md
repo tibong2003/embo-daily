@@ -32,6 +32,7 @@ Không có tệp `.env` thì app chạy ở chế độ chỉ-trên-máy: đủ 
 
 ```bash
 npx supabase functions deploy send-reminders
+npx supabase functions deploy calendar --no-verify-jwt   # link lịch mở được từ Google, Apple, Outlook
 ```
 
 Sau đó mở `supabase/schedule.sql`, thay `<PROJECT_REF>` và chạy một lần trong SQL Editor. Máy chủ tự sinh mọi khoá và cất trong Vault. Khoảng 2 phút sau, lấy khoá công khai bằng câu lệnh ở cuối tệp đó để đặt vào `VITE_VAPID_PUBLIC_KEY`. Không bao giờ đặt khoá riêng hay khoá `service_role` vào biến `VITE_*`.
@@ -71,6 +72,7 @@ node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang
 
 - **Ghi vào máy trước.** Mỗi thao tác đổi giao diện ngay, ghi IndexedDB, rồi mới đẩy lên. Mất mạng vẫn dùng bình thường.
 - **Đóng trang giữa chừng.** Thay đổi chưa kịp xuống IndexedDB được ghi vào một nhật ký nhỏ ở `localStorage` lúc trang đóng, lần mở sau ghi nốt.
+- **Sao lưu.** Mỗi đêm `backup_all()` chép những bản ghi đã đổi, giữ 30 ngày. Khôi phục đưa mọi thứ về mốc đã chọn, thứ mới hơn vào Thùng rác, và luôn chụp lại trước để quay lại được.
 - **Gộp theo từng trường.** Máy này sửa tên, máy kia sửa ghi chú thì giữ cả hai. Cùng sửa một trường thì lần sửa sau cùng thắng (đồng hồ lai, không lệ thuộc giờ máy chạy sai).
 - **Cách ly.** Mọi bản ghi nằm trong bảng `records` có RLS: người dùng chỉ đọc được dòng của mình, và chỉ ghi được qua hàm `push_changes`. Mỗi tài khoản có một IndexedDB riêng trên máy; đăng xuất thì xoá.
 
@@ -90,6 +92,5 @@ node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang
 - Tiện ích trên màn hình chính, và nút Chia sẻ trên iPhone: web không làm được. Android, Chrome, Edge thì có nút Chia sẻ.
 - Pomodoro cần giữ app mở mới kêu lúc hết giờ; đóng app thì giờ vẫn được cộng khi mở lại.
 - Đính kèm tệp vào việc (mới có ô link); mỗi việc chỉ có một lần nhắc.
-- Sao lưu máy chủ hằng ngày: phụ thuộc gói Supabase; người dùng có thể tự xuất JSON.
 - Nút Xong/Hoãn trên thông báo chỉ hiện ở trình duyệt có hỗ trợ (Chrome, Edge, Android). Trên iPhone, iPad chạm vào thông báo sẽ mở việc đó.
 - Ô chọn ngày của trình duyệt hiện theo định dạng ngôn ngữ của máy; mọi chỗ khác là dd/mm.

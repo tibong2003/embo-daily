@@ -9,6 +9,7 @@ import { DEFAULT_STATUSES, type Priority, type StatusKind } from '../data/types'
 import { addDays, dm, dow, weekStart } from '../lib/dates'
 import { setLang, t } from '../lib/i18n'
 import { Modal, PRIO, tint } from './bits'
+import { BackupSheet } from './Backups'
 import { CalendarSheet } from './Calendars'
 import { Detail } from './Detail'
 import { FilterSheet } from './Filters'
@@ -217,6 +218,7 @@ export function App() {
       {sh?.type === 'goal' && <GoalSheet id={sh.id} year={sh.year} />}
       {sh?.type === 'nav' && <NavSheet />}
       {sh?.type === 'calendar' && <CalendarSheet />}
+      {sh?.type === 'backup' && <BackupSheet />}
       {sh?.type === 'filter' && <FilterSheet query={sh.query} />}
       {sh?.type === 'delete' && <DeleteProjects ids={sh.ids} />}
       {sh?.type === 'auth' && <AuthSheet />}

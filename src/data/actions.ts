@@ -232,7 +232,7 @@ export function saveGoal(id: string | null, p: Partial<Goal>, links?: Set<string
 }
 
 // --- Review tuần: mã là ngày thứ Hai
-export const saveReview = (week: string, p: Partial<Review>) => store().mutate([{ kind: 'review', id: week, patch: store().get('review', week) ? p : { ...reviewDefaults(), ...p } }])
+export const saveReview = (week: string, p: Partial<Review>) => store().mutate([{ kind: 'review', id: week, patch: store().get('review', week)?.deletedAt === null ? p : { ...reviewDefaults(), ...p } }])
 /** Khép review: chốt số liệu và biến các ưu tiên thành việc của ngày đầu tuần tới */
 export function finishReview(week: string, stats: Review['stats'], day: string) {
   const old = store().get('review', week), ch: Change[] = []
