@@ -60,6 +60,8 @@ Mở bằng Safari → Chia sẻ → Thêm vào MH chính, rồi mở từ biể
 npm test                                   # logic, tách câu, đồng bộ, cách ly dữ liệu, nhắc việc (Postgres trong bộ nhớ)
 npm run build && npm run preview           # rồi ở cửa sổ khác:
 node e2e/run.mjs [phone|pad|laptop|perf]   # thao tác thật, gồm chạm và 10.000 việc
+node e2e/files.mjs [iphoneSE|ipadDoc|laptop] # mở, sửa, tải về Excel, Word; xoá hàng loạt
+node e2e/sheets.mjs                        # link Google Sheets, Docs
 node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang, vùng chạm, cỡ chữ, axe
 ```
 

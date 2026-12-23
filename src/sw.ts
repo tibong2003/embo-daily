@@ -6,6 +6,14 @@ declare const self: ServiceWorkerGlobalScope
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html')))
+// Phần nặng tải khi cần (trình soạn Excel, Word): tên tệp đổi theo nội dung nên lấy từ bộ nhớ trước, giữ 12 tệp gần nhất
+registerRoute(({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/assets/'), async ({ request }) => {
+  const c = await caches.open('embo-assets'), hit = await c.match(request)
+  if (hit) return hit
+  const r = await fetch(request)
+  if (r.ok && !r.headers.get('content-type')?.includes('text/html')) { const copy = r.clone(); await c.put(request, copy).catch(() => {}); const keys = await c.keys(); await Promise.all(keys.slice(0, -12).map((k) => c.delete(k))) }
+  return r
+})
 // Bản mới chờ tới khi người dùng đồng ý tải lại, để không cắt ngang việc đang sửa
 self.addEventListener('message', (e) => { if (e.data?.type === 'SKIP_WAITING') self.skipWaiting() })
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()))

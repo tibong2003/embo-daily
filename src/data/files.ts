@@ -1,10 +1,10 @@
 import Dexie, { type Table } from 'dexie'
 
-/** Tệp mở để xem (Excel, Word, CSV): chỉ nằm trên máy này, tách khỏi dữ liệu đồng bộ. */
+/** Tệp Excel, Word mở trong app: chỉ nằm trên máy này, tách khỏi dữ liệu đồng bộ. orig: bản lúc mới mở, giữ lại từ lần sửa đầu tiên. */
 export interface FileMeta { id: string; name: string; size: number; openedAt: string }
 class FilesDB extends Dexie {
   list!: Table<FileMeta, string>
-  data!: Table<{ id: string; buf: ArrayBuffer }, string>
+  data!: Table<{ id: string; buf: ArrayBuffer; orig?: ArrayBuffer }, string>
   constructor(name: string) { super(name); this.version(1).stores({ list: 'id', data: 'id' }) }
 }
 /** Mỗi tài khoản một ngăn riêng, đi theo tên kho dữ liệu của tài khoản đó */
@@ -13,8 +13,11 @@ let cur: FilesDB | null = null
 const db = (store: string) => { if (cur?.name !== filesName(store)) { cur?.close(); cur = new FilesDB(filesName(store)) } return cur! }
 
 export const listFiles = async (store: string) => (await db(store).list.toArray()).sort((a, b) => (a.openedAt < b.openedAt ? 1 : -1))
-export const readFile = async (store: string, id: string) => { const d = db(store), [meta, data] = await Promise.all([d.list.get(id), d.data.get(id)]); return meta && data ? { meta, buf: data.buf } : null }
-export const putFile = (store: string, meta: FileMeta, buf: ArrayBuffer) => { const d = db(store); return d.transaction('rw', d.list, d.data, async () => { await d.list.put(meta); await d.data.put({ id: meta.id, buf }) }) }
+export const readFile = async (store: string, id: string) => { const d = db(store), [meta, data] = await Promise.all([d.list.get(id), d.data.get(id)]); return meta && data ? { meta, buf: data.buf, orig: data.orig } : null }
+export const putFile = (store: string, meta: FileMeta, buf: ArrayBuffer, orig?: ArrayBuffer) => { const d = db(store); return d.transaction('rw', d.list, d.data, async () => { await d.list.put(meta); await d.data.put({ id: meta.id, buf, ...(orig && { orig }) }) }) }
+/** Lưu bản đã sửa, giữ lại bản gốc */
+export const saveFile = (store: string, id: string, buf: ArrayBuffer) => { const d = db(store); return d.transaction('rw', d.list, d.data, async () => { const x = await d.data.get(id); if (!x) return; await d.data.put({ id, buf, orig: x.orig ?? x.buf }); await d.list.update(id, { size: buf.byteLength, openedAt: new Date().toISOString() }) }) }
+export const renameFile = (store: string, id: string, name: string) => db(store).list.update(id, { name })
 export const touchFile = (store: string, id: string) => db(store).list.update(id, { openedAt: new Date().toISOString() })
 export const dropFile = (store: string, id: string) => { const d = db(store); return d.transaction('rw', d.list, d.data, async () => { await d.list.delete(id); await d.data.delete(id) }) }
 /** Tệp mở trước khi đăng nhập đi theo vào tài khoản */
