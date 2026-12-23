@@ -150,7 +150,7 @@ function Welcome({ hi }: { hi: string }) {
       <div className="mt-5 grid gap-3">
         <button className="btn pri" onClick={() => sheet.set({ type: 'quick' })}><Plus size={18} />{t('Thêm việc đầu tiên')}</button>
         <button className="btn" onClick={() => sheet.set({ type: 'habit', id: null })}>{t('Tạo một thói quen')}</button>
-        <button className="btn" onClick={() => sheet.set({ type: 'import' })}>{t('Nhập từ Google Sheet hoặc CSV')}</button>
+        <button className="btn" onClick={() => sheet.set({ type: 'import' })}>{t('Nhập từ Excel hoặc Google Sheet')}</button>
         <button className="btn" onClick={() => { seedSample(); go('/') }}>{t('Xem thử với dữ liệu mẫu')}</button>
       </div>
     </div>

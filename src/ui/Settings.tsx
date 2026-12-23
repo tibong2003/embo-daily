@@ -5,7 +5,7 @@ import { disablePush, enablePush, isInstalled, isIOS, pushState } from '../data/
 import { deleteAccount, hasServer, providers, session, signedIn, signOut, store, supabase, syncNow } from '../data/session'
 import type { Change } from '../data/store'
 import { KINDS, taskDefaults, type Kind, type Settings as Cfg, type Task } from '../data/types'
-import { FIELDS, guessMapping, parseCsv, readDate, readPriority, readStatus, readTime, toCsv, unguard, type Field } from '../lib/csv'
+import { FIELDS, guessMapping, parseCsv, readDate, readPriority, readStatus, readTime, tidyTable, toCsv, unguard, type Field } from '../lib/csv'
 import { dmy, isDay, today, toDay } from '../lib/dates'
 import { t } from '../lib/i18n'
 import { statusOf } from '../lib/tasks'
@@ -95,11 +95,29 @@ const exportCsv = () => save(`embo-daily-${today()}.csv`, 'text/csv', toCsv([FIE
 
 export function ImportSheet() {
   const [rows, setRows] = useState<string[][] | null>(null), [map, setMap] = useState<Record<number, Field>>({}), [text, setText] = useState(''), file = useRef<HTMLInputElement>(null)
+  const [sheets, setSheets] = useState<{ name: string; rows: string[][] }[]>([]), [tab, setTab] = useState(0)
+  const show = (r: string[][]) => { setRows(r); setMap(guessMapping(r[0])) }
+  const few = () => say(t('Cần ít nhất một dòng tiêu đề và một dòng dữ liệu.'), undefined, 'error')
   const load = (s: string) => {
     if (/^\s*\{/.test(s)) return importJson(s)
-    const r = parseCsv(s)
-    if (r.length < 2) return say(t('Cần ít nhất một dòng tiêu đề và một dòng dữ liệu.'), undefined, 'error')
-    setRows(r); setMap(guessMapping(r[0]))
+    const r = tidyTable(parseCsv(s))
+    if (r.length < 2) return few()
+    setSheets([]); show(r)
+  }
+  const loadFile = async (f: File) => {
+    const buf = new Uint8Array(await f.arrayBuffer())
+    if (!/\.xls[xm]?$/i.test(f.name) && !(buf[0] === 0x50 && buf[1] === 0x4b)) return load(await f.text())
+    try {
+      const { parseXlsx } = await import('../lib/xlsx')
+      const list = parseXlsx(buf).map((x) => ({ name: x.name, rows: tidyTable(x.rows) })).filter((x) => x.rows.length > 1)
+      if (!list.length) return few()
+      // Mở sẵn trang giống bảng công việc nhất
+      const score = list.map((x) => { const m = Object.values(guessMapping(x.rows[0])); return m.length + (m.includes('title') ? 20 : 0) }), i = score.indexOf(Math.max(...score))
+      setSheets(list); setTab(i); show(list[i].rows)
+    } catch (e) {
+      console.warn(e)
+      say(e === 'old' ? t('Tệp này là Excel đời cũ (.xls) hoặc có mật khẩu. Hãy mở bằng Excel, lưu lại dạng .xlsx không mật khẩu rồi thử lại.') : e === 'big' ? t('Tệp quá lớn. Hãy tách bớt rồi nhập từng phần.') : t('Không đọc được tệp Excel này. Hãy mở nó, sao chép bảng rồi dán vào ô bên dưới.'), undefined, 'error')
+    }
   }
   const importJson = (s: string) => {
     try {
@@ -130,12 +148,13 @@ export function ImportSheet() {
   return (
     <Modal title={t('Nhập dữ liệu')}>
       {!rows ? <div className="grid gap-3">
-        <p className="text-sm text-mut">{t('Chọn tệp CSV hoặc bản sao lưu JSON của Embo Daily. Với Google Sheet: bôi đen bảng, sao chép rồi dán vào ô dưới.')}</p>
+        <p className="text-sm text-mut">{t('Chọn tệp Excel (.xlsx), CSV hoặc bản sao lưu của Embo Daily. Với Google Sheet: bôi đen bảng, sao chép rồi dán vào ô dưới.')}</p>
         <button className="btn" onClick={() => file.current!.click()}><FileUp size={18} />{t('Chọn tệp')}</button>
-        <input ref={file} type="file" hidden accept=".csv,.tsv,.txt,.json,text/csv,application/json" onChange={async (e) => { const f = e.target.files?.[0]; if (f) load(await f.text()) }} />
+        <input ref={file} type="file" hidden accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadFile(f) }} />
         <textarea rows={5} className="field" aria-label={t('Dán bảng vào đây')} placeholder={t('Dán bảng vào đây')} value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn pri" disabled={!text.trim()} onClick={() => load(text)}>{t('Tiếp tục')}</button>
       </div> : <div className="grid gap-3">
+        {sheets.length > 1 && <label className="grid gap-1 text-sm font-semibold">{t('Trang tính')}<select className="field" value={tab} onChange={(e) => { setTab(+e.target.value); show(sheets[+e.target.value].rows) }}>{sheets.map((x, i) => <option key={i} value={i}>{x.name}</option>)}</select></label>}
         <p className="text-sm text-mut">{t('Tìm thấy {n} dòng. Kiểm tra mỗi cột ứng với gì:', { n: rows.length - 1 })}</p>
         <div className="grid gap-2">{rows[0].map((h, i) => <label key={i} className="grid grid-cols-2 items-center gap-2 text-sm"><span className="min-w-0"><b className="block truncate">{h || t('Cột {n}', { n: i + 1 })}</b><span className="block truncate text-mut">{rows[1][i]}</span></span><select className="field" value={map[i] ?? ''} onChange={(e) => { const v = e.target.value as Field; setMap((m) => { const n = Object.fromEntries(Object.entries(m).filter(([k, x]) => +k !== i && x !== v)) as Record<number, Field>; if (v) n[i] = v; return n }) }}><option value="">{t('Bỏ qua')}</option>{FIELDS.map(([f, l]) => <option key={f} value={f}>{t(l)}</option>)}</select></label>)}</div>
         <div className="flex gap-3"><button className="btn" onClick={() => setRows(null)}>{t('Quay lại')}</button><button className="btn pri flex-1" disabled={col('title') < 0} onClick={run}>{t('Nhập {n} dòng', { n: rows.length - 1 })}</button></div>

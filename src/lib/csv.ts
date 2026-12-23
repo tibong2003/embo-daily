@@ -44,6 +44,12 @@ export function guessMapping(header: string[]): Record<number, Field> {
   }
   return out
 }
+/** Bảng thật hay có dòng tên bảng ở trên và cột trống: lấy dòng giống tiêu đề nhất trong 20 dòng đầu, bỏ cột trống. */
+export function tidyTable(rows: string[][]): string[][] {
+  const score = rows.slice(0, 20).map((r) => Object.keys(guessMapping(r)).length), best = Math.max(0, ...score)
+  const body = rows.slice(best > 1 ? score.indexOf(best) : 0), used = (body[0] ?? []).map((_, i) => body.some((r) => r[i]?.trim()))
+  return body.map((r) => r.filter((_, i) => used[i] ?? true))
+}
 export function readDate(s: string, year = new Date().getFullYear()): string | null {
   s = s.trim()
   if (isDay(s.slice(0, 10))) return s.slice(0, 10)
