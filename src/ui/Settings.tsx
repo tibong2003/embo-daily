@@ -67,6 +67,7 @@ export function Settings() {
           : <p className="text-sm text-mut">{t({ install: 'Trên iPhone và iPad, hãy thêm Embo Daily vào MH chính trước, rồi mở từ biểu tượng đó để bật nhắc.', denied: 'Thông báo đang bị chặn. Hãy bật lại trong cài đặt của trình duyệt hoặc hệ thống.', login: 'Đăng nhập để nhận nhắc việc khi app đóng. Khi app đang mở, nhắc việc vẫn hiện.', noserver: 'Khi app đang mở, nhắc việc vẫn hiện. Nhắc khi app đóng cần nối máy chủ.', unsupported: 'Trình duyệt này không hỗ trợ thông báo đẩy.' }[push])}</p>}
         {push === 'install' && <button className="btn" onClick={() => sheet.set({ type: 'install' })}>{t('Xem cách cài')}</button>}
         <div className="grid grid-cols-2 gap-3">{([['morning', 'Tóm tắt sáng', '07:30'], ['evening', 'Tóm tắt tối', '21:00']] as const).map(([k, l, d]) => <div key={k} className="grid gap-1"><label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-6 accent-brand" checked={!!cfg[k]} onChange={(e) => set({ [k]: e.target.checked ? d : null })} />{t(l)}</label>{cfg[k] && <input type="time" className="field" aria-label={t(l)} value={cfg[k]!} onChange={(e) => e.target.value && set({ [k]: e.target.value })} />}</div>)}</div>
+        <div className="grid grid-cols-2 items-center gap-3"><label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-6 accent-brand" checked={!!cfg.reviewAt} onChange={(e) => set({ reviewAt: e.target.checked ? '19:00' : null })} />{t('Nhắc review tuần (Chủ nhật)')}</label>{cfg.reviewAt && <input type="time" className="field" aria-label={t('Giờ nhắc review tuần')} value={cfg.reviewAt} onChange={(e) => e.target.value && set({ reviewAt: e.target.value })} />}</div>
         <label className={L}>{t('Việc có giờ thì nhắc')}<select className="field" value={cfg.defaultRemind ?? ''} onChange={(e) => set({ defaultRemind: e.target.value === '' ? null : +e.target.value })}>{REMINDS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></label>
       </Box>
       <Box title={t('Cá nhân')}>
@@ -198,7 +199,7 @@ function checkRec(kind: Kind, r: any) {
   if (kind === 'goal') return text(r.title) && typeof r.year === 'number' && str('why', 'color', 'doneAt', 'createdAt', 'deletedAt') && pic(r.image) && n('percent')
   if (kind === 'review') return isDay(r.id) && str('good', 'hard', 'learn', 'summary', 'finishedAt', 'createdAt', 'deletedAt') && list('top', (x) => text(x?.t) && text(x.id)) && (r.stats == null || typeof r.stats === 'object')
   if (kind === 'log') return typeof r.habitId === 'string' && isDay(r.date) && typeof r.count === 'number'
-  return r.id === 'settings' && str('name', 'morning', 'evening') && list('nav', text)
+  return r.id === 'settings' && str('name', 'morning', 'evening', 'reviewAt') && list('nav', text)
 }
 
 export function Trash() {

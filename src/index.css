@@ -28,12 +28,12 @@
   color-scheme: light;
   --bg: #ffffff; --ink: #14201a; --mut: #4f5e56; --card: #ffffff; --line: #d9e3dd; --soft: #f3f7f4; --edge: #7d8f85;
   --leaf: #1e5b3e; --hot: #aa1a40; --yellow: #fde7a8; --pink: #f9cbd8; --mint: #cde8d5; --sky: #cfe0f7; --lavender: #e3d7f5; --peach: #ffd9c2;
-  --safe-b: env(safe-area-inset-bottom, 0px); --kb: 0px;
+  --chart: #2a7d55; --safe-b: env(safe-area-inset-bottom, 0px); --kb: 0px;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #0f1512; --ink: #e8efea; --mut: #a9b8af; --card: #1a2520; --line: #2c3a33; --soft: #17211c; --edge: #7e9187;
-  --leaf: #6fcb9a; --hot: #ff8ca8; --yellow: #4a3f1c; --pink: #4d2532; --mint: #1f3d2b; --sky: #1f2f45; --lavender: #33284a; --peach: #4a2f20;
+  --chart: #4fa97b; --leaf: #6fcb9a; --hot: #ff8ca8; --yellow: #4a3f1c; --pink: #4d2532; --mint: #1f3d2b; --sky: #1f2f45; --lavender: #33284a; --peach: #4a2f20;
 }
 
 @layer base {

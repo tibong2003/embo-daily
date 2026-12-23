@@ -162,6 +162,21 @@ describe('nhắc việc phía máy chủ', () => {
     expect(await act(x.token, 'done')).toBe(true); await syncOnce(a, t)
     expect(a.get('task', 'v')!.completedAt).toBeTruthy()
   })
+  it('nhắc review: chỉ Chủ nhật, đúng giờ, bỏ qua khi đã review hoặc đã tắt', async () => {
+    // Tìm múi giờ mà lúc này đang là Chủ nhật không phải lúc nào cũng có, nên kiểm bằng cách dời đồng hồ của local_slot
+    const [u, off, did] = [await S.user(), await S.user(), await S.user()]; for (const x of [u, off, did]) await sub(x)
+    const [{ def }] = (await S.db.query<{ def: string }>(`select pg_get_functiondef('public.local_slot'::regproc) def`)).rows
+    const at = async (d: string, hm: string) => { await S.db.exec(`create or replace function public.local_slot(tz text, hm text) returns date language sql stable as $$ select case when hm = '${hm}' then date '${d}' end $$`) }
+    const set = async (who: string, patch: object, fin?: string) => { const a = await device(); a.mutate([{ kind: 'settings', id: 'settings', patch: { tz: 'Asia/Ho_Chi_Minh', morning: null, evening: null, ...patch } }]); if (fin) a.mutate([{ kind: 'review', id: fin, patch: { finishedAt: '2026-12-27T01:00:00Z' } }]); await syncOnce(a, S.transport(who)) }
+    await set(u, {}); await set(off, { reviewAt: null }); await set(did, { reviewAt: '19:00' }, '2026-12-21')
+    const got = async (who: string) => (await claim(who)).filter((x: any) => x.kind === 'review').length
+    try {
+      await at('2026-12-26', '19:00'); expect(await got(u)).toBe(0)
+      await at('2026-12-27', '18:00'); expect(await got(u)).toBe(0)
+      await at('2026-12-27', '19:00'); const r = (await S.db.query<any>('select * from public.claim_notifications()')).rows.filter((x) => x.kind === 'review').map((x) => x.user_id)
+      expect(r).toEqual([u]); expect(await got(u)).toBe(0)
+    } finally { await S.db.exec(def) }
+  })
   it('tóm tắt sáng theo múi giờ; cài đặt hỏng của người khác không chặn', async () => {
     const u = await S.user(), bad = await S.user(), a = await device(), b = await device(); await sub(u); await sub(bad)
     const [{ hm, d }] = (await S.db.query<any>(`select to_char(now() at time zone 'Asia/Ho_Chi_Minh','HH24:MI') hm, to_char(now() at time zone 'Asia/Ho_Chi_Minh','YYYY-MM-DD') d`)).rows

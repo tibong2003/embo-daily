@@ -19,6 +19,8 @@ import { Palette } from './Palette'
 import { Inbox, Plan, useInbox } from './Plan'
 import { DeleteProjects, Projects, ProjectSheet } from './Projects'
 import { QuickAdd } from './QuickAdd'
+import { Review } from './Review'
+import { Stats } from './Stats'
 import { AuthSheet, ImportSheet, InstallSheet, More, NavSheet, PrivacySheet, Settings, SyncBadge, Trash } from './Settings'
 import { SheetForm, Sheets } from './Sheets'
 import { View } from './View'
@@ -108,7 +110,7 @@ function Reschedule({ ids }: { ids: string[] }) {
   )
 }
 
-export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D, S', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án, Tài liệu'], ['G rồi Y, M, V', 'Ý tưởng, Mục tiêu, Thư viện'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
+export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D, S', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án, Tài liệu'], ['G rồi Y, M, V, R, O', 'Ý tưởng, Mục tiêu, Thư viện, Review tuần, Thống kê'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
 
 function useKeys() {
   useEffect(() => {
@@ -126,7 +128,7 @@ function useKeys() {
       if (typing) return
       if (mod && k === 'z' && !e.shiftKey) { const x = toast.get(); if (x?.undo && !x.label) { e.preventDefault(); x.undo() } return }
       if (mod || e.altKey) return
-      if (Date.now() - g < 1200) { g = 0; const to = ({ h: '/', k: '/plan', i: '/inbox', t: '/habits', d: '/projects', s: '/sheets', y: '/ideas', m: '/goals', v: '/library' } as Record<string, string>)[k]; if (to) { e.preventDefault(); return go(to) } }
+      if (Date.now() - g < 1200) { g = 0; const to = ({ h: '/', k: '/plan', i: '/inbox', t: '/habits', d: '/projects', s: '/sheets', y: '/ideas', m: '/goals', v: '/library', r: '/review', o: '/stats' } as Record<string, string>)[k]; if (to) { e.preventDefault(); return go(to) } }
       const act: Record<string, () => void> = {
         g: () => { g = Date.now() }, n: openQuick, '?': () => sheet.set({ type: 'shortcuts' }),
         j: () => step(1), k: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1),
@@ -179,7 +181,7 @@ export function App() {
     else if (o.project) editTasks(ids, { projectId: o.project }, t('Đã đổi dự án'))
     unpick()
   }
-  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/sheets': Sheets, '/library': LibraryPage, '/ideas': Ideas, '/goals': Goals, '/view': View, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
+  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/sheets': Sheets, '/library': LibraryPage, '/ideas': Ideas, '/goals': Goals, '/review': Review, '/stats': Stats, '/view': View, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
   return (
     <DndContext sensors={sensors} collisionDetection={collide} autoScroll={{ threshold: { x: 0.12, y: 0.12 } }}
       onDragStart={(e) => { const id = e.active.data.current!.task as string, p = picked.get(); dragging.set(p.has(id) ? [...p] : [id]); navigator.vibrate?.(10) }} onDragCancel={() => dragging.set(null)} onDragEnd={end}>

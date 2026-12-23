@@ -9,7 +9,7 @@ import { fold, slug } from '../lib/text'
 import { atom, say } from '../ui/state'
 import { session, store } from './session'
 import type { Change, Snapshot } from './store'
-import { COLORS, goalDefaults, ideaDefaults, mediaDefaults, settingsDefaults, taskDefaults, type Goal, type Habit, type Idea, type Kind, type Kinds, type Media, type Project, type Settings, type SheetDoc, type StatusKind, type Task } from './types'
+import { COLORS, goalDefaults, ideaDefaults, mediaDefaults, reviewDefaults, settingsDefaults, taskDefaults, type Goal, type Habit, type Idea, type Kind, type Kinds, type Media, type Project, type Review, type Settings, type SheetDoc, type StatusKind, type Task } from './types'
 
 export const uid = () => crypto.randomUUID()
 export const localDay = (iso: string) => toDay(new Date(iso))
@@ -229,6 +229,20 @@ export function saveGoal(id: string | null, p: Partial<Goal>, links?: Set<string
   }
   run(ch, text)
   return gid
+}
+
+// --- Review tuần: mã là ngày thứ Hai
+export const saveReview = (week: string, p: Partial<Review>) => store().mutate([{ kind: 'review', id: week, patch: store().get('review', week) ? p : { ...reviewDefaults(), ...p } }])
+/** Khép review: chốt số liệu và biến các ưu tiên thành việc của ngày đầu tuần tới */
+export function finishReview(week: string, stats: Review['stats'], day: string) {
+  const old = store().get('review', week), ch: Change[] = []
+  const top = (old?.top ?? []).filter((x) => x.t.trim()).map((x) => {
+    if (x.task && store().get('task', x.task)) return x
+    const id = uid()
+    ch.push({ kind: 'task', id, patch: { ...taskDefaults(), title: x.t.trim(), priority: 1, planDate: day } })
+    return { ...x, id: x.id, task: id }
+  })
+  run([...ch, { kind: 'review', id: week, patch: { ...(old ? {} : reviewDefaults()), stats, top, finishedAt: new Date().toISOString() } }], ch.length ? t('Đã lưu review và tạo {n} việc ưu tiên', { n: ch.length }) : t('Đã lưu review'))
 }
 
 /** Việc lặp được đánh dấu xong từ thông báo: máy chủ không sinh lần sau, app sinh bù khi mở. */

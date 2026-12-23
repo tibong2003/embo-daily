@@ -93,6 +93,8 @@ export interface Settings {
   tz: string
   /** Các mục trên thanh điều hướng, theo thứ tự. null: mặc định */
   nav: string[] | null
+  /** Giờ nhắc review vào Chủ nhật; null: không nhắc, không hiện thẻ ở Hôm nay */
+  reviewAt: string | null
 }
 export interface Kinds { task: Task; project: Project; habit: Habit; log: HabitLog; sheet: SheetDoc; media: Media; idea: Idea; goal: Goal; review: Review; settings: Settings }
 export type Kind = keyof Kinds
@@ -114,7 +116,7 @@ export const taskDefaults = (): Omit<Task, 'id'> => ({
 })
 export const settingsDefaults = (): Settings => ({
   id: 'settings', name: '', lang: 'vi', theme: 'auto', capacity: 360, morning: '07:30', evening: '21:00',
-  defaultRemind: 30, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, nav: null,
+  defaultRemind: 30, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, nav: null, reviewAt: '19:00',
 })
 
 export const mediaDefaults = (): Omit<Media, 'id'> => ({ type: 'book', title: '', creator: '', state: 'want', progress: 0, total: null, rating: null, note: '', quotes: [], cover: null, year: '', link: '', goalId: null, finishedAt: null, createdAt: new Date().toISOString(), deletedAt: null })
