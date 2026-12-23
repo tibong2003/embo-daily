@@ -13,6 +13,7 @@ import { quoteOf } from '../lib/quotes'
 import { reviewWeek } from '../lib/stats'
 import { compareTasks, inToday, kindOf, planned, progress, score } from '../lib/tasks'
 import { DueText, Empty, Modal, PriorityChip, Ring, tint } from './bits'
+import { PlanAi } from './Assist'
 import { Resume } from './Resume'
 import { go, openTask, picked, say, sheet } from './state'
 import { TaskList } from './TaskList'
@@ -188,7 +189,8 @@ export function PlanSheet() {
       <p className="text-sm text-mut">{t('Chọn 3–5 việc thật sự muốn làm. Việc đến hạn hoặc trễ đã có sẵn.')}</p>
       <div className="my-3" role="status"><div className="h-2.5 overflow-hidden rounded-full bg-line"><div className={'h-full ' + (min > cfg.capacity ? 'bg-rose' : 'bg-brand')} style={{ width: pct + '%' }} /></div>
         <p className={'mt-1 text-sm ' + (min > cfg.capacity ? 'font-bold text-hot' : 'text-mut')}>{t('{a} việc · {b} trên {c} phút', { a: chosen.length, b: min, c: cfg.capacity })}{min > cfg.capacity && '. ' + t('Vượt quỹ giờ, nên dời bớt.')}</p></div>
-      <ul className="grid gap-1">{list.map((id) => { const x = tasks.find((y) => y.id === id); if (!x) return null; const must = !!x.dueDate && x.dueDate <= now.day; return (
+      <PlanAi list={list.map((id) => tasks.find((x) => x.id === id)!).filter(Boolean)} isIn={isIn} />
+      <ul className="grid grid-cols-1 gap-1">{list.map((id) => { const x = tasks.find((y) => y.id === id); if (!x) return null; const must = !!x.dueDate && x.dueDate <= now.day; return (
         <li key={id} className="flex items-center gap-2">
           <label className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl px-2 hover:bg-soft"><input type="checkbox" className="size-6 flex-none accent-brand" checked={isIn(x)} disabled={must} onChange={(e) => planFor([x.id], e.target.checked ? now.day : null)} />
             <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.title}</span><span className="flex gap-2 text-xs text-mut"><DueText task={x} day={now.day} /><span className="truncate">{pm.get(x.projectId ?? '')?.name}</span></span></span><span className="text-xs text-mut">{x.duration ?? 30}′</span></label>

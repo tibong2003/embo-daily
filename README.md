@@ -51,7 +51,19 @@ Chưa làm bước này thì người dùng vẫn thêm được Sheet bằng c�
 4. Tạo API key, giới hạn theo trang web (`https://<địa chỉ app>/*`) và chỉ cho Google Picker API.
 5. Đặt `VITE_GOOGLE_CLIENT_ID` và `VITE_GOOGLE_API_KEY` rồi dựng lại.
 
-**5. Trên iPhone, iPad**
+**5. Trợ lý AI (không bắt buộc)**
+
+Chưa đặt khoá thì app không hiện gì về AI. Người dùng phải tự bật trong Cài đặt, và duyệt từng gợi ý trước khi có gì được thêm.
+
+```bash
+npx supabase functions deploy assistant --no-verify-jwt
+npx supabase secrets set ANTHROPIC_API_KEY=...   # tạo khoá ở platform.claude.com, phải nạp tiền trước
+npx supabase secrets set AI_PER_USER=20 AI_PER_DAY=300   # số lượt mỗi người, và cả app, trong một ngày
+```
+
+Nên đặt thêm mức chi tối đa trong Claude Console. Mô hình khai báo ở `supabase/functions/assistant/lib.ts`; mô hình này yêu cầu tổ chức cho phép lưu dữ liệu 30 ngày. Yêu cầu bị bộ lọc an toàn từ chối sẽ tự chuyển sang mô hình dự phòng (`fallbacks`).
+
+**6. Trên iPhone, iPad**
 
 Mở bằng Safari → Chia sẻ → Thêm vào MH chính, rồi mở từ biểu tượng và bật nhắc trong Cài đặt. Apple chỉ cho web app đã thêm vào màn hình chính nhận thông báo (iOS/iPadOS 16.4 trở lên).
 
@@ -63,8 +75,12 @@ npm run build && npm run preview           # rồi ở cửa sổ khác:
 node e2e/run.mjs [phone|pad|laptop|perf]   # thao tác thật, gồm chạm và 10.000 việc
 node e2e/files.mjs [iphoneSE|ipadDoc|laptop] # mở, sửa, tải về Excel, Word; xoá hàng loạt
 node e2e/sheets.mjs                        # link Google Sheets, Docs
+node e2e/library.mjs; node e2e/review.mjs  # Thư viện, Ý tưởng, Mục tiêu; Review, Thống kê
+node e2e/slow.mjs                          # máy rất chậm, gõ xong đóng ngay vẫn còn chữ
 node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang, vùng chạm, cỡ chữ, axe
 ```
+
+`e2e/tools.mjs`, `e2e/backup.mjs`, `e2e/assist.mjs` thử lịch, tập trung, khôi phục, trợ lý với máy chủ giả; bản build phải đặt `VITE_SUPABASE_URL=https://fake.supabase.co VITE_SUPABASE_ANON_KEY=k`.
 
 `e2e/server.mjs` kiểm tra đăng nhập và đồng bộ hai máy với máy chủ thật: `npx supabase start` (cần Docker), build với `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY` cục bộ, rồi `URL=<địa chỉ app> node e2e/server.mjs`. Các tệp e2e cần Playwright (`npm i -g playwright && npx playwright install chromium`).
 
@@ -87,7 +103,6 @@ node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang
 
 ## Chưa có
 
-- Trợ lý AI.
 - Lịch không đồng bộ hai chiều tức thời: lịch ngoài chỉ để xem, việc đưa ra bằng link iCal nên Google thường mất vài giờ mới cập nhật.
 - Tiện ích trên màn hình chính, và nút Chia sẻ trên iPhone: web không làm được. Android, Chrome, Edge thì có nút Chia sẻ.
 - Pomodoro cần giữ app mở mới kêu lúc hết giờ; đóng app thì giờ vẫn được cộng khi mở lại.

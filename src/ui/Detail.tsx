@@ -9,6 +9,7 @@ import { googleLink } from '../lib/ics'
 import { statusesOf } from '../lib/tasks'
 import { safeUrl } from '../lib/text'
 import { CheckBox, DueText, PRIO } from './bits'
+import { StepsAi } from './Assist'
 import { FocusButton } from './Focus'
 import { openTask, useRoute } from './state'
 
@@ -141,6 +142,7 @@ function Body({ task }: { task: Task }) {
           <button className="icon -mr-2 text-mut" aria-label={t('Xoá') + ': ' + c.t} onClick={() => set({ checklist: task.checklist.filter((x) => x.id !== c.id) }, t('Đã xoá việc con'))}><X size={18} /></button>
         </div>
       ))}
+      {!done && <StepsAi key={task.id} task={task} />}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addStep() }}><input className="field" value={step} onChange={(e) => setStep(e.target.value)} onBlur={addStep} placeholder={t('Thêm việc con')} aria-label={t('Thêm việc con')} enterKeyHint="done" /><button className="icon" aria-label={t('Thêm')}><Plus size={20} /></button></form>
 
       <h3 className="mb-1 mt-4 text-sm font-bold">{t('Ghi chú')}</h3>

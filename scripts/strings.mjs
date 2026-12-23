@@ -2,7 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 export function strings() {
   const out = new Set()
-  const files = [...readdirSync('src/ui').map((f) => 'src/ui/' + f), 'src/data/actions.ts', 'src/data/session.ts', 'src/data/images.ts', 'src/data/calendar.ts', 'src/data/types.ts', 'src/lib/csv.ts', 'src/main.tsx']
+  const files = [...readdirSync('src/ui').map((f) => 'src/ui/' + f), 'src/data/actions.ts', 'src/data/session.ts', 'src/data/images.ts', 'src/data/calendar.ts', 'src/data/ai.ts', 'src/data/types.ts', 'src/lib/csv.ts', 'src/main.tsx']
   for (const f of files) {
     let s = readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, '')
     if (f.endsWith('actions.ts')) s = s.replace(/export function seedSample[\s\S]*$/, '') + `'Đã thêm dữ liệu mẫu'`
