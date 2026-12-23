@@ -108,6 +108,31 @@ describe('cách ly và quyền', () => {
     await expect(S.as(v, 'select * from public.claim_notifications()')).rejects.toThrow(/permission/)
     await expect(S.as(v, 'select * from public.push_subscriptions')).rejects.toThrow(/permission/)
   })
+  it('loại dữ liệu mới đồng bộ được; máy chủ từ chối loại lạ', async () => {
+    const u = await S.user(), t = S.transport(u), [a, b] = [await device(), await device()]
+    a.mutate([{ kind: 'media', id: 'm', patch: { title: 'Nhà giả kim', quotes: [{ id: '1', t: 'câu' }] } }, { kind: 'idea', id: 'i', patch: { text: 'ý' } }, { kind: 'goal', id: 'g', patch: { title: 'đích', year: 2027 } }, { kind: 'review', id: '2026-12-21', patch: { good: 'tốt' } }])
+    await syncOnce(a, t); await syncOnce(b, t)
+    expect([b.get('media', 'm')?.quotes[0].t, b.get('idea', 'i')?.text, b.get('goal', 'g')?.year, b.get('review', '2026-12-21')?.good]).toEqual(['câu', 'ý', 2027, 'tốt'])
+    await expect(t.push([{ type: 'la', id: 'x', fields: { a: { v: 1, t: a.clock.tick() } } }])).rejects.toThrow()
+  })
+  it('ảnh: chỉ chủ xem được, chặn nội dung lạ, chỉ dọn ảnh không còn ai dùng', async () => {
+    const [u, v] = [await S.user(), await S.user()], id = () => crypto.randomUUID(), [x, y] = [id(), id()], png = 'data:image/png;base64,iVBORw0KGgo='
+    const put = (who: string, i: string, d = png) => S.as(who, 'select public.save_image($1, $2)', [i, d])
+    await put(u, x); await put(u, x); await put(u, y)
+    expect(await S.as(u, 'select id from public.images')).toHaveLength(2)
+    expect(await S.as(v, 'select id from public.images')).toHaveLength(0)
+    for (const bad of ['data:image/svg+xml;base64,PHN2Zz4=', 'data:text/html;base64,PGI+', 'data:image/png;base64,"><script>', 'x']) await expect(put(u, id(), bad)).rejects.toThrow()
+    await expect(S.as(u, 'insert into public.images (user_id, id, data) values ($1, $2, $3)', [u, id(), png])).rejects.toThrow()
+    await expect(S.as(null, 'select public.save_image($1, $2)', [id(), png])).rejects.toThrow()
+    const a = await device(); a.mutate([{ kind: 'idea', id: 'i', patch: { text: '', image: x } }]); await syncOnce(a, S.transport(u))
+    await S.db.query(`update public.images set used_at = now() - interval '40 days'`); await S.db.query('select public.clean_images()')
+    expect((await S.as<{ id: string }>(u, 'select id from public.images')).map((r) => r.id)).toEqual([x])
+  })
+  it('mỗi người tối đa 150 ảnh', async () => {
+    const u = await S.user(), png = 'data:image/png;base64,iVBORw0KGgo='
+    await S.db.query(`insert into public.images (user_id, id, data) select $1, gen_random_uuid()::text, $2 from generate_series(1, 150)`, [u, png])
+    await expect(S.as(u, 'select public.save_image($1, $2)', [crypto.randomUUID(), png])).rejects.toThrow('150')
+  })
   it('xoá tài khoản xoá hết dữ liệu', async () => {
     const u = await S.user(), a = await device(); add(a, 'v'); await syncOnce(a, S.transport(u))
     await S.as(u, 'select public.delete_account()')

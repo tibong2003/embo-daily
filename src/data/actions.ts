@@ -9,7 +9,7 @@ import { fold, slug } from '../lib/text'
 import { atom, say } from '../ui/state'
 import { session, store } from './session'
 import type { Change, Snapshot } from './store'
-import { COLORS, settingsDefaults, taskDefaults, type Habit, type Kind, type Kinds, type Project, type Settings, type SheetDoc, type StatusKind, type Task } from './types'
+import { COLORS, goalDefaults, ideaDefaults, mediaDefaults, settingsDefaults, taskDefaults, type Goal, type Habit, type Idea, type Kind, type Kinds, type Media, type Project, type Settings, type SheetDoc, type StatusKind, type Task } from './types'
 
 export const uid = () => crypto.randomUUID()
 export const localDay = (iso: string) => toDay(new Date(iso))
@@ -175,7 +175,10 @@ export function skipHabit(h: Habit, day: string) {
   run([{ kind: 'log', id, patch: { habitId: h.id, date: day, count: logs.get(id)?.count ?? 0, skip: !isSkip(h, logs, day), deletedAt: null } }], t('Đã đổi ngày nghỉ có phép'))
 }
 export const saveHabit = (id: string | null, p: Partial<Habit>) => store().mutate([{ kind: 'habit', id: id ?? uid(), patch: id ? p : { createdAt: new Date().toISOString(), deletedAt: null, ...p } }])
-export const remove = (kind: 'habit' | 'project' | 'sheet', id: string) => run([{ kind, id, patch: { deletedAt: new Date().toISOString() } }], t('Đã xoá'))
+/** Loại nằm được trong Thùng rác */
+export type Trashable = 'task' | 'project' | 'habit' | 'sheet' | 'media' | 'idea' | 'goal'
+export const TRASHABLE: Trashable[] = ['task', 'project', 'habit', 'sheet', 'media', 'idea', 'goal']
+export const remove = (kind: Trashable, id: string) => run([{ kind, id, patch: { deletedAt: new Date().toISOString() } } as Change], t('Đã xoá'))
 /** Xoá dự án; việc bên trong đi cùng hoặc ở lại tuỳ người dùng. Một lần Hoàn tác trả lại tất cả. */
 export function removeProjects(ids: string[], tasks: boolean) {
   const at = new Date().toISOString(), set = new Set(ids), inside = tasks ? store().all('task').filter((x) => !x.deletedAt && set.has(x.projectId ?? '')) : []
@@ -194,6 +197,40 @@ export function addSheets(list: { name: string; url: string }[], projectId: stri
 export const saveSheet = (id: string, p: Partial<SheetDoc>, text?: string) => run([{ kind: 'sheet', id, patch: p }], text)
 export const opened = (id: string) => { store().mutate([{ kind: 'sheet', id, patch: { openedAt: new Date().toISOString() } }]) }
 
+// --- Thư viện, ý tưởng, mục tiêu
+export function saveMedia(id: string | null, p: Partial<Media>, text?: string) {
+  const old = store().get('media', id), n = { ...mediaDefaults(), ...old, ...p }
+  if (p.state === 'done' && old?.state !== 'done') { p = { ...p, finishedAt: new Date().toISOString(), ...(n.total ? { progress: n.total } : {}) } }
+  else if (p.state && p.state !== 'done') p = { ...p, finishedAt: null }
+  const nid = id ?? uid()
+  run([{ kind: 'media', id: nid, patch: id ? p : { ...mediaDefaults(), ...p } }], text)
+  return nid
+}
+/** Cộng trang/tập. Đủ số thì tự chuyển sang Xong, còn Muốn thì chuyển sang Đang. */
+export function bumpMedia(m: Media, by: number) {
+  const progress = Math.max(0, Math.min(m.total ?? 99999, m.progress + by))
+  if (m.total && progress >= m.total && m.state !== 'done') return saveMedia(m.id, { progress, state: 'done' }, t('Đã xong: {n}', { n: m.title }))
+  return saveMedia(m.id, { progress, ...(m.state === 'want' && progress > 0 ? { state: 'doing' as const } : m.state === 'done' && m.total && progress < m.total ? { state: 'doing' as const } : {}) })
+}
+export const saveIdea = (id: string | null, p: Partial<Idea>, text?: string) => run([{ kind: 'idea', id: id ?? uid(), patch: id ? p : { ...ideaDefaults(), ...p } }], text)
+/** Dòng đầu thành tên, phần còn lại thành ghi chú */
+export function ideaTo(kind: 'task' | 'project', x: Idea) {
+  const [head, ...rest] = x.text.trim().split('\n'), title = head.trim() || t('Ý tưởng'), note = rest.join('\n').trim()
+  const c: Change = kind === 'task' ? { kind, id: uid(), patch: { ...taskDefaults(), title: title.slice(0, 2000), note, labels: x.labels } } : newProject({ name: title.slice(0, 120), note, color: x.color })
+  run([c, { kind: 'idea', id: x.id, patch: { done: { kind, id: c.id } } }], kind === 'task' ? t('Đã tạo việc từ ý tưởng') : t('Đã tạo dự án từ ý tưởng'))
+  return c.id
+}
+export function saveGoal(id: string | null, p: Partial<Goal>, links?: Set<string>, text?: string) {
+  const gid = id ?? uid(), ch: Change[] = [{ kind: 'goal', id: gid, patch: id ? p : { ...goalDefaults(), ...p } }]
+  if (links) for (const kind of ['project', 'habit', 'media'] as const) for (const x of store().all(kind)) {
+    if (x.deletedAt) continue
+    const on = links.has(x.id)
+    if (on !== (x.goalId === gid)) ch.push({ kind, id: x.id, patch: { goalId: on ? gid : null } } as Change)
+  }
+  run(ch, text)
+  return gid
+}
+
 /** Việc lặp được đánh dấu xong từ thông báo: máy chủ không sinh lần sau, app sinh bù khi mở. */
 export function healRepeats() {
   const out: Change[] = []
@@ -206,14 +243,14 @@ export function healRepeats() {
 export function purgeOld() {
   if (session.get()!.account) return
   const lim = new Date(Date.now() - 30 * 864e5).toISOString()
-  const ids = (['task', 'project', 'habit', 'sheet'] as const).flatMap((kind) => store().all(kind).filter((x) => x.deletedAt && x.deletedAt < lim).map((x) => ({ kind, id: x.id })))
+  const ids = TRASHABLE.flatMap((kind) => (store().all(kind) as { id: string; deletedAt: string | null }[]).filter((x) => x.deletedAt && x.deletedAt < lim).map((x) => ({ kind, id: x.id })))
   if (ids.length) store().drop(ids)
 }
 export function purge(items: { kind: Kind; id: string }[]) {
   if (session.get()!.account) store().mutate(items.map((x) => ({ ...x, patch: { purge: true } }) as unknown as Change))
   store().drop(session.get()!.account ? [] : items)
 }
-export const restore = (kind: 'task' | 'project' | 'habit' | 'sheet', id: string) => run([{ kind, id, patch: { deletedAt: null } } as Change], t('Đã khôi phục'))
+export const restore = (kind: Trashable, id: string) => run([{ kind, id, patch: { deletedAt: null } } as Change], t('Đã khôi phục'))
 
 export function seedSample() {
   const d = today(), a = newProject({ name: 'Coffee | Social', color: 'yellow', client: 'Coffee' }), b = newProject({ name: 'Skincare | Tết 2027', color: 'pink', client: 'Skincare' }), c = newProject({ name: 'Homestay | Blog', color: 'sky', client: 'Homestay' })

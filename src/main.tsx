@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { healRepeats, purgeOld, saveSettings, settings, useNow } from './data/actions'
 import { readReturn } from './data/google'
+import { sendImages } from './data/images'
 import { boot, onAfterSync, session, store, syncNow } from './data/session'
 import { checkPush, closeStale, pushState } from './data/push'
 import { nowTime } from './lib/dates'
@@ -38,7 +39,7 @@ function Root() { return session.use() ? <><App /><InAppReminder /></> : null }
 const root = createRoot(document.getElementById('root')!)
 root.render(<Root />)
 
-onAfterSync(() => { healRepeats(); closeStale() })
+onAfterSync(() => { healRepeats(); closeStale(); sendImages() })
 boot().then(() => {
   healRepeats(); purgeOld()
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone

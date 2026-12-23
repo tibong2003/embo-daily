@@ -15,3 +15,6 @@ select cron.schedule('embo-daily-notif-clean', '27 20 * * *', 'select public.cle
 
 -- Đợi khoảng 2 phút rồi lấy khoá công khai để đặt vào VITE_VAPID_PUBLIC_KEY:
 -- select decrypted_secret from vault.decrypted_secrets where name = 'vapid_public';
+
+-- Dọn ảnh không còn ai dùng (sau khi chạy migration library_ideas_goals)
+select cron.schedule('embo-daily-images', '37 20 * * *', 'select public.clean_images()');

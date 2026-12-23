@@ -6,6 +6,7 @@ import { COLORS, DEFAULT_STATUSES, type Project, type StatusKind } from '../data
 import { dmy } from '../lib/dates'
 import { t } from '../lib/i18n'
 import { Empty, Modal, tint } from './bits'
+import { GoalPick } from './Goals'
 import { atom, go, say, sheet } from './state'
 
 /** Các dự án đang chọn để xoá; null là không ở chế độ chọn */
@@ -60,8 +61,8 @@ export function ProjectSheet({ id }: { id: string | null }) {
   const set = (p: Partial<Project>) => setF((x) => ({ ...x, ...p })), sts = f.statuses ?? DEFAULT_STATUSES, base = DEFAULT_STATUSES.map((s) => s.id)
   const save = () => {
     if (!f.name?.trim()) return
-    const { color, icon, client, goal, note, dueDate } = f, statuses = f.statuses?.map((s) => ({ ...s, name: s.name.trim() || t('Chưa đặt tên') })) ?? null
-    const p = { name: f.name.trim(), color, icon, client, goal, note, dueDate, statuses }
+    const { color, icon, client, goal, goalId, note, dueDate } = f, statuses = f.statuses?.map((s) => ({ ...s, name: s.name.trim() || t('Chưa đặt tên') })) ?? null
+    const p = { name: f.name.trim(), color, icon, client, goal, goalId, note, dueDate, statuses }
     if (id) saveProject(id, p, t('Đã lưu dự án')); else { const c = newProject(p as Project); store().mutate([c]); say(t('Đã tạo dự án')); go(`/plan?project=${c.id}`) }
     sheet.set(null)
   }
@@ -72,7 +73,8 @@ export function ProjectSheet({ id }: { id: string | null }) {
         <div className="grid grid-cols-[1fr_84px] gap-3"><label className={L}>{t('Tên')}<input className="field" required maxLength={120} value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Coffee | Social" /></label><label className={L}>{t('Biểu tượng')}<input className="field text-center" maxLength={4} value={f.icon} onChange={(e) => set({ icon: e.target.value })} placeholder="☕" /></label></div>
         <div className="flex gap-2" role="group" aria-label={t('Màu')}>{COLORS.map((c, i) => <button key={c} type="button" aria-label={t('Màu {n}', { n: i + 1 })} aria-pressed={f.color === c} className={'size-11 rounded-full border-2 ' + (f.color === c ? 'border-leaf' : 'border-line')} style={{ background: `var(--${c})` }} onClick={() => set({ color: c })} />)}</div>
         <div className="grid grid-cols-2 gap-3"><label className={L}>{t('Khách hàng / nhóm')}<input className="field" maxLength={120} value={f.client} onChange={(e) => set({ client: e.target.value })} /></label><label className={L}>{t('Hạn')}<input type="date" className="field" value={f.dueDate ?? ''} onChange={(e) => set({ dueDate: e.target.value || null })} /></label></div>
-        <label className={L}>{t('Mục tiêu')}<input className="field" maxLength={300} value={f.goal} onChange={(e) => set({ goal: e.target.value })} /></label>
+        <GoalPick value={f.goalId} set={(goalId) => set({ goalId })} />
+        <label className={L}>{t('Kết quả cần đạt')}<input className="field" maxLength={300} value={f.goal} onChange={(e) => set({ goal: e.target.value })} /></label>
         <label className={L}>{t('Ghi chú')}<textarea rows={3} className="field" maxLength={20000} value={f.note} onChange={(e) => set({ note: e.target.value })} /></label>
         <fieldset><legend className="mb-1 text-sm font-semibold">{t('Các trạng thái')}</legend>
           <div className="grid gap-2">{sts.map((s, i) => { const fixed = base.includes(s.id), up = (p: Partial<typeof s>) => set({ statuses: sts.map((x, j) => (j === i ? { ...x, ...p } : x)) }); return (

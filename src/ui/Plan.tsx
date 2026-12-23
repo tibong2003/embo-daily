@@ -1,15 +1,15 @@
 import { ls } from '../lib/storage'
 import { useDroppable } from '@dnd-kit/core'
-import { ChevronLeft, ChevronRight, Inbox as InboxIcon, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox as InboxIcon, Pencil, Plus, Search, Target, Trash2 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { moveTo, useNow, useProjectMap, useProjects, useTasks } from '../data/actions'
+import { moveTo, useAll, useNow, useProjectMap, useProjects, useTasks } from '../data/actions'
 import { DEFAULT_STATUSES, type Project, type Status, type Task } from '../data/types'
 import { addDays, addMonths, dm, dmy, dow, weekStart } from '../lib/dates'
 import { t } from '../lib/i18n'
 import { calDate, compareTasks, kindOf, statusesOf, statusOf } from '../lib/tasks'
 import { Empty, PRIO, Seg, tint } from './bits'
 import { DAYNAMES } from './Detail'
-import { openTask, picked, setQuery, sheet, useRoute } from './state'
+import { go, openTask, picked, setQuery, sheet, useRoute } from './state'
 import { SelectButton, TaskList } from './TaskList'
 import { ProjectSheets } from './Sheets'
 import { TaskCard } from './TaskRow'
@@ -50,13 +50,14 @@ export function Plan() {
 }
 
 function ProjectHead({ p, tasks }: { p: Project; tasks: Task[] }) {
-  const now = useNow(), done = tasks.filter((x) => x.completedAt).length, late = tasks.filter((x) => !x.completedAt && x.dueDate && x.dueDate < now.day).length
+  const now = useNow(), goal = useAll('goal').find((g) => g.id === p.goalId), done = tasks.filter((x) => x.completedAt).length, late = tasks.filter((x) => !x.completedAt && x.dueDate && x.dueDate < now.day).length
   const wait = tasks.filter((x) => kindOf(x, p) === 'waiting').length, pct = tasks.length ? Math.round((done / tasks.length) * 100) : 0
   return (
     <div className="mb-3 rounded-2xl p-4" style={{ background: tint(p) }}>
       <p className="text-sm font-semibold">{[p.client, p.dueDate && t('Hạn') + ' ' + dmy(p.dueDate), t('{n}% xong', { n: pct }), late > 0 && t('{n} việc trễ', { n: late }), wait > 0 && t('{n} việc chờ phản hồi', { n: wait })].filter(Boolean).join(' · ')}</p>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-card"><div className="h-full bg-brand" style={{ width: pct + '%' }} /></div>
-      {p.goal && <p className="mt-2 text-sm">{t('Mục tiêu')}: {p.goal}</p>}
+      {goal && !goal.deletedAt && <button className="mt-1 flex min-h-11 items-center gap-1.5 text-sm font-semibold underline" onClick={() => go('/goals?year=' + goal.year)}><Target size={16} />{goal.title}</button>}
+      {p.goal && <p className="mt-2 text-sm">{t('Kết quả cần đạt')}: {p.goal}</p>}
       {p.note && <p className="mt-1 whitespace-pre-wrap text-sm">{p.note}</p>}
     </div>
   )
