@@ -1,4 +1,4 @@
-import { CheckSquare, CornerDownLeft, Flame, Folder, Search } from 'lucide-react'
+import { CheckSquare, CornerDownLeft, Flame, Folder, Search, Table2 } from 'lucide-react'
 import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import { saveSettings, useLive, useNow, useSettings } from '../data/actions'
 import { syncNow } from '../data/session'
@@ -8,6 +8,8 @@ import { t } from '../lib/i18n'
 import { compareTasks } from '../lib/tasks'
 import { fold } from '../lib/text'
 import { Modal } from './bits'
+import { isWeb } from '../lib/sheets'
+import { openSheet } from './Sheets'
 import { go, openTask, sheet } from './state'
 
 const cache = new WeakMap<Task, string>()
@@ -15,7 +17,7 @@ const index = (x: Task) => { let s = cache.get(x); if (s === undefined) cache.se
 
 export function Palette() {
   const [q, setQ] = useState(''), [i, setI] = useState(0), dq = useDeferredValue(q), now = useNow(), cfg = useSettings()
-  const tasks = useLive('task'), projects = useLive('project'), habits = useLive('habit')
+  const tasks = useLive('task'), projects = useLive('project'), habits = useLive('habit'), sheets = useLive('sheet')
   const items = useMemo(() => {
     const words = fold(dq).split(/\s+/).filter(Boolean), hit = (s: string) => words.every((w) => s.includes(w))
     const out: { key: string; icon: ReactNode; text: string; sub?: string; run: () => void }[] = []
@@ -26,16 +28,17 @@ export function Palette() {
       found.sort((a, b) => +!!a.completedAt - +!!b.completedAt || inTitle(a) - inTitle(b) || c(a, b))
       projects.filter((p) => hit(fold([p.name, p.client, p.note, p.goal].join(' ')))).slice(0, 5).forEach((p) => out.push({ key: p.id, icon: <Folder size={18} />, text: p.name, sub: p.archivedAt ? t('Đã lưu trữ') : t('Dự án'), run: () => go(`/plan?project=${p.id}`) }))
       found.slice(0, 30).forEach((x) => out.push({ key: x.id, icon: <CheckSquare size={18} />, text: x.title, sub: [projects.find((p) => p.id === x.projectId)?.name, x.completedAt ? t('Đã xong') : x.dueDate && dm(x.dueDate)].filter(Boolean).join(' · '), run: () => openTask(x.id) }))
+      sheets.filter((s) => isWeb(s.url) && hit(fold(s.name))).slice(0, 8).forEach((s) => out.push({ key: s.id, icon: <Table2 size={18} />, text: s.name, sub: t('Bảng tính'), run: () => openSheet(s) }))
       habits.filter((h) => hit(fold(h.name))).slice(0, 5).forEach((h) => out.push({ key: h.id, icon: <Flame size={18} />, text: h.name, sub: t('Thói quen'), run: () => go('/habits') }))
     }
     const cmd: [string, () => void][] = [
       ['Thêm việc mới', () => sheet.set({ type: 'quick' })], ['Lên kế hoạch hôm nay', () => sheet.set({ type: 'plan' })], ['Mở Hôm nay', () => go('/')], ['Mở Danh sách', () => go('/plan?view=list')], ['Mở Kanban', () => go('/plan?view=kanban')],
-      ['Mở Lịch tháng', () => go('/plan?view=month')], ['Mở Tuần', () => go('/plan?view=week')], ['Mở Chưa xếp ngày', () => go('/inbox')], ['Mở Thói quen', () => go('/habits')], ['Mở Dự án', () => go('/projects')], ['Tạo dự án', () => sheet.set({ type: 'project', id: null })], ['Tạo thói quen', () => sheet.set({ type: 'habit', id: null })],
+      ['Mở Lịch tháng', () => go('/plan?view=month')], ['Mở Tuần', () => go('/plan?view=week')], ['Mở Chưa xếp ngày', () => go('/inbox')], ['Mở Thói quen', () => go('/habits')], ['Mở Dự án', () => go('/projects')], ['Mở Bảng tính', () => go('/sheets')], ['Tạo dự án', () => sheet.set({ type: 'project', id: null })], ['Tạo thói quen', () => sheet.set({ type: 'habit', id: null })],
       ['Mở Thùng rác', () => go('/trash')], ['Mở Cài đặt', () => go('/settings')], ['Nhập dữ liệu', () => sheet.set({ type: 'import' })], ['Đổi sáng / tối', () => saveSettings({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' })], ['Đồng bộ ngay', () => { syncNow() }], ['Xem phím tắt', () => sheet.set({ type: 'shortcuts' })],
     ]
     cmd.filter(([l]) => hit(fold(t(l)))).slice(0, words.length ? 5 : 9).forEach(([l, run]) => out.push({ key: l, icon: <CornerDownLeft size={18} />, text: t(l), sub: t('Lệnh'), run }))
     return out
-  }, [dq, tasks, projects, habits, now.day, cfg])
+  }, [dq, tasks, projects, habits, sheets, now.day, cfg])
   const run = (n: number) => { const x = items[n]; if (!x) return; sheet.set(null); x.run() }
   const cur = Math.min(i, items.length - 1)
   return (

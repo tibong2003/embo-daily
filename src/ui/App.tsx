@@ -1,6 +1,6 @@
 import { ls } from '../lib/storage'
 import { DndContext, DragOverlay, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from '@dnd-kit/core'
-import { CalendarCheck2, CalendarDays, Check, CheckCheck, Ellipsis, Flame, Folder, Inbox as InboxIcon, Plus, Search, Settings2, Trash2, X } from 'lucide-react'
+import { CalendarCheck2, CalendarDays, Check, CheckCheck, Ellipsis, Flame, Folder, Inbox as InboxIcon, Plus, Search, Settings2, Table2, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { editTasks, planFor, moveTo, postpone, setDone, setStatus, trash, useNow, useProjects, useSettings } from '../data/actions'
@@ -16,6 +16,7 @@ import { Inbox, Plan, useInbox } from './Plan'
 import { Projects, ProjectSheet } from './Projects'
 import { QuickAdd } from './QuickAdd'
 import { AuthSheet, ImportSheet, InstallSheet, More, PrivacySheet, Settings, SyncBadge, Trash } from './Settings'
+import { SheetForm, Sheets } from './Sheets'
 import { dragging, go, openTask, picked, route, setQuery, sheet, toast, useRoute } from './state'
 import { togglePick } from './TaskRow'
 import { PlanSheet, Today } from './Today'
@@ -39,6 +40,7 @@ function Side() {
       {nav('/inbox', <InboxIcon size={22} />, t('Chưa xếp ngày'), path === '/inbox', n)}
       {nav('/habits', <Flame size={22} />, t('Thói quen'), path === '/habits')}
       {nav('/projects', <Folder size={22} />, t('Dự án'), path === '/projects')}
+      {nav('/sheets', <Table2 size={22} />, t('Bảng tính'), path === '/sheets')}
       <div className="rail">{nav('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash'].includes(path))}</div>
       <div className="wide">
         <div className="mt-3 grid">{projects.map((p) => <SideProject key={p.id} id={p.id} name={p.name} color={tint(p)} on={path === '/plan' && q.get('project') === p.id} />)}</div>
@@ -67,7 +69,7 @@ function Tabs() {
       {tab('/plan', <CalendarDays size={22} />, t('Kế hoạch'), path === '/plan')}
       <button className="mx-auto -mt-5 grid size-15 place-items-center rounded-full border-4 border-bg bg-rose text-white" aria-label={t('Thêm việc')} onClick={openQuick}><Plus size={28} /></button>
       {tab('/habits', <Flame size={22} />, t('Thói quen'), path === '/habits')}
-      {tab('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash', '/inbox', '/projects'].includes(path), n > 0)}
+      {tab('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash', '/inbox', '/projects', '/sheets'].includes(path), n > 0)}
     </nav>
   )
 }
@@ -102,7 +104,7 @@ function Reschedule({ ids }: { ids: string[] }) {
   )
 }
 
-export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
+export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D, S', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án, Bảng tính'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
 
 function useKeys() {
   useEffect(() => {
@@ -120,7 +122,7 @@ function useKeys() {
       if (typing) return
       if (mod && k === 'z' && !e.shiftKey) { const x = toast.get(); if (x?.undo && !x.label) { e.preventDefault(); x.undo() } return }
       if (mod || e.altKey) return
-      if (Date.now() - g < 1200) { g = 0; const to = ({ h: '/', k: '/plan', i: '/inbox', t: '/habits', d: '/projects' } as Record<string, string>)[k]; if (to) { e.preventDefault(); return go(to) } }
+      if (Date.now() - g < 1200) { g = 0; const to = ({ h: '/', k: '/plan', i: '/inbox', t: '/habits', d: '/projects', s: '/sheets' } as Record<string, string>)[k]; if (to) { e.preventDefault(); return go(to) } }
       const act: Record<string, () => void> = {
         g: () => { g = Date.now() }, n: openQuick, '?': () => sheet.set({ type: 'shortcuts' }),
         j: () => step(1), k: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1),
@@ -173,7 +175,7 @@ export function App() {
     else if (o.project) editTasks(ids, { projectId: o.project }, t('Đã đổi dự án'))
     picked.set(new Set())
   }
-  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
+  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/sheets': Sheets, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
   return (
     <DndContext sensors={sensors} collisionDetection={collide} autoScroll={{ threshold: { x: 0.12, y: 0.12 } }}
       onDragStart={(e) => { const id = e.active.data.current!.task as string, p = picked.get(); dragging.set(p.has(id) ? [...p] : [id]); navigator.vibrate?.(10) }} onDragCancel={() => dragging.set(null)} onDragEnd={end}>
@@ -194,6 +196,7 @@ export function App() {
       {sh?.type === 'reschedule' && <Reschedule ids={sh.ids} />}
       {sh?.type === 'project' && <ProjectSheet id={sh.id} />}
       {sh?.type === 'habit' && <HabitSheet id={sh.id} />}
+      {sh?.type === 'sheet' && <SheetForm id={sh.id} />}
       {sh?.type === 'auth' && <AuthSheet />}
       {sh?.type === 'import' && <ImportSheet />}
       {sh?.type === 'install' && <InstallSheet />}

@@ -54,6 +54,20 @@ describe('đồng bộ', () => {
     await syncOnce(b, t)
     expect([a.get('task', 'v')!.title, b.get('task', 'v')!.title]).toEqual(['gõ thêm', 'gõ thêm'])
   })
+  it('máy lên bản mới nhận đủ loại dữ liệu mà bản cũ đã bỏ qua', async () => {
+    const u = await S.user(), t = S.transport(u), [a, old] = [await device(), await device()]
+    a.mutate([{ kind: 'sheet', id: 's', patch: { name: 'Lịch đăng bài', url: 'https://docs.google.com/spreadsheets/d/x', pinned: true } }])
+    add(a, 'v'); await syncOnce(a, t)
+    // Bản cũ: đã kéo hết, con trỏ ở cuối, nhưng không biết loại "sheet"
+    const last = (await t.pull(0, 500)).at(-1)!.rev
+    await old.applyServer((await t.pull(0, 500)).filter((r) => r.type !== 'sheet'), +last)
+    await old.db.meta.delete('kinds'); old.close()
+    const b = await new Store(old.name, true).open()
+    await syncOnce(b, t)
+    expect(b.get('sheet', 's')).toMatchObject({ name: 'Lịch đăng bài', pinned: true })
+    const cur = await b.cursor(); b.close()
+    expect(await (await new Store(old.name, true).open()).cursor()).toBe(cur) // chỉ kéo lại một lần
+  })
   it('kéo nhiều trang', async () => {
     const u = await S.user(), t = S.transport(u), [a, b] = [await device(), await device()]
     for (let i = 0; i < 120; i++) add(a, 'k' + i)

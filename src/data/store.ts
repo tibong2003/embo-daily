@@ -34,6 +34,9 @@ export class Store {
     const dev = await this.db.meta.get('device')
     this.device = dev?.value ?? crypto.randomUUID().replace(/-/g, '').slice(0, 10)
     if (!dev) await this.db.meta.put({ key: 'device', value: this.device })
+    // Bản app cũ bỏ qua loại dữ liệu nó chưa biết: khi có loại mới, kéo lại từ đầu để không sót
+    const kinds = KINDS.join()
+    if ((await this.db.meta.get('kinds'))?.value !== kinds) await this.db.meta.bulkPut([{ key: 'kinds', value: kinds }, { key: 'cursor', value: 0 }])
     this.clock = new Clock(this.device)
     await this.reload()
     if (typeof BroadcastChannel !== 'undefined') {

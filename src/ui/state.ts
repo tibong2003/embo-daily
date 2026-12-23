@@ -16,7 +16,7 @@ export function atom<T>(init: T) {
 export type Sheet =
   | { type: 'quick'; preset?: { dueDate?: string; projectId?: string; status?: string; dueTime?: string } }
   | { type: 'palette' } | { type: 'plan' } | { type: 'reschedule'; ids: string[] } | { type: 'shortcuts' }
-  | { type: 'project'; id: string | null } | { type: 'habit'; id: string | null } | { type: 'auth' } | { type: 'import' } | { type: 'install' } | { type: 'privacy' }
+  | { type: 'project'; id: string | null } | { type: 'habit'; id: string | null } | { type: 'sheet'; id: string | null } | { type: 'auth' } | { type: 'import' } | { type: 'install' } | { type: 'privacy' }
 export const sheet = atom<Sheet | null>(null)
 export const picked = atom<ReadonlySet<string>>(new Set())
 export const dragging = atom<string[] | null>(null)

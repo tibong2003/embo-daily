@@ -11,6 +11,7 @@ import { Empty, PRIO, Seg, tint } from './bits'
 import { DAYNAMES } from './Detail'
 import { openTask, picked, setQuery, sheet, useRoute } from './state'
 import { TaskList } from './TaskList'
+import { ProjectSheets } from './Sheets'
 import { TaskCard } from './TaskRow'
 import { LONGDAYS } from './Today'
 
@@ -34,6 +35,7 @@ export function Plan() {
         <button className="icon" aria-label={t('Tìm kiếm')} onClick={() => sheet.set({ type: 'palette' })}><Search size={20} /></button>
       </div>
       {proj && <ProjectHead p={proj} tasks={list} />}
+      {proj && <ProjectSheets id={proj.id} />}
       <Seg label={t('Góc nhìn')} value={view} set={(v) => { ls.set(VIEW, v); setQuery({ view: v }, true) }} opts={[['list', t('Danh sách')], ['kanban', 'Kanban'], ['month', t('Lịch')], ['week', t('Tuần')]]} />
       <div className="scrollx -mx-4 my-3 flex gap-2 px-4 py-0.5 md:mx-0 md:px-0">
         <select className={sel} aria-label={t('Lọc theo dự án')} value={pid} onChange={F('project')}><option value="">{t('Mọi dự án')}</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}{proj?.archivedAt && <option value={pid}>{proj.name}</option>}</select>
