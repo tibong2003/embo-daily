@@ -37,12 +37,12 @@ const load = () => (lib ??= new Promise((ok, no) => {
   document.head.append(s)
 }).catch((e) => { lib = null; throw e }))
 
-/** Trả về các Sheet đã chọn; rỗng nếu người dùng đóng cửa sổ; null nếu đang chuyển sang trang xin quyền. */
+/** Trả về các tệp đã chọn; rỗng nếu người dùng đóng cửa sổ; null nếu đang chuyển sang trang xin quyền. */
 export async function pickSheets(lang: string): Promise<Picked[] | null> {
   if (!token || Date.now() > token.until) { askGoogle(); return null }
   const g = await load()
   return new Promise((ok) => {
-    const view = new g.DocsView(g.ViewId.SPREADSHEETS).setMode(g.DocsViewMode.LIST)
+    const view = new g.DocsView(g.ViewId.DOCS).setMimeTypes(['spreadsheet', 'document', 'presentation'].map((x) => 'application/vnd.google-apps.' + x).join()).setMode(g.DocsViewMode.LIST)
     new g.PickerBuilder().setAppId(CLIENT!.split('-')[0]).setDeveloperKey(KEY!).setOAuthToken(token!.v).setOrigin(location.origin).setLocale(lang)
       .enableFeature(g.Feature.MULTISELECT_ENABLED).addView(view).setSize(Math.min(innerWidth, 1050), Math.min(innerHeight, 650))
       .setCallback((r: any) => {

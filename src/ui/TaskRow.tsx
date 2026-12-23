@@ -6,7 +6,7 @@ import type { Project, Task } from '../data/types'
 import { addDays } from '../lib/dates'
 import { t } from '../lib/i18n'
 import { CheckBox, DueText, PriorityChip, ProjectChip, tint } from './bits'
-import { dragging, openTask, picked, sheet } from './state'
+import { dragging, openTask, picked, picking, sheet } from './state'
 
 let anchor: string | null = null
 export function togglePick(id: string) { picked.set((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n }); anchor = id }
@@ -17,7 +17,7 @@ function activate(e: MouseEvent, id: string) {
     const [a, b] = [ids.indexOf(anchor), ids.indexOf(id)].sort((x, y) => x - y)
     if (a >= 0) return picked.set((s) => new Set([...s, ...ids.slice(a, b + 1)]))
   }
-  if (e.metaKey || e.ctrlKey || e.shiftKey || picked.get().size) return togglePick(id)
+  if (e.metaKey || e.ctrlKey || e.shiftKey || picked.get().size || picking.get()) return togglePick(id)
   anchor = id
   openTask(id)
 }

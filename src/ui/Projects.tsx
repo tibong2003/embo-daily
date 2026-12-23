@@ -1,31 +1,56 @@
-import { FolderOpen, Plus, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { newProject, remove, saveProject, uid, useNow, useProjects, useTasks } from '../data/actions'
+import { CheckCircle2, Circle, FolderOpen, ListChecks, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { newProject, removeProjects, saveProject, uid, useNow, useProjects, useTasks } from '../data/actions'
 import { store } from '../data/session'
 import { COLORS, DEFAULT_STATUSES, type Project, type StatusKind } from '../data/types'
 import { dmy } from '../lib/dates'
 import { t } from '../lib/i18n'
 import { Empty, Modal, tint } from './bits'
-import { go, say, sheet } from './state'
+import { atom, go, say, sheet } from './state'
+
+/** Các dự án đang chọn để xoá; null là không ở chế độ chọn */
+const selecting = atom<ReadonlySet<string> | null>(null)
 
 export function Projects() {
-  const all = useProjects(true), tasks = useTasks(), now = useNow()
+  const all = useProjects(true), tasks = useTasks(), now = useNow(), sel = selecting.use(), setSel = selecting.set
+  useEffect(() => () => selecting.set(null), [])
   const st = useMemo(() => { const m = new Map<string, { n: number; done: number; late: number }>(); for (const x of tasks) if (x.projectId) { const s = m.get(x.projectId) ?? { n: 0, done: 0, late: 0 }; s.n++; if (x.completedAt) s.done++; else if (x.dueDate && x.dueDate < now.day) s.late++; m.set(x.projectId, s) } return m }, [tasks, now.day])
   const card = (p: Project) => { const s = st.get(p.id) ?? { n: 0, done: 0, late: 0 }, pct = s.n ? Math.round((s.done / s.n) * 100) : 0; return (
-    <button key={p.id} className="card block p-4" style={{ background: tint(p) }} onClick={() => go(`/plan?project=${p.id}`)}>
-      <span className="block font-bold wrap-anywhere">{p.icon} {p.name}</span>
+    <button key={p.id} className="card block p-4" aria-pressed={sel ? sel.has(p.id) : undefined} style={{ background: tint(p), outline: sel?.has(p.id) ? '2px solid var(--leaf)' : undefined }} onClick={() => (sel ? setSel(flip(sel, p.id)) : go(`/plan?project=${p.id}`))}>
+      <span className="flex items-start justify-between gap-2 font-bold"><span className="min-w-0 wrap-anywhere">{p.icon} {p.name}</span>{sel && (sel.has(p.id) ? <CheckCircle2 size={22} className="flex-none text-leaf" /> : <Circle size={22} className="flex-none text-mut" />)}</span>
       <span className="block text-sm">{[p.client, p.dueDate && t('Hạn') + ' ' + dmy(p.dueDate)].filter(Boolean).join(' · ') || t('{n} việc', { n: s.n })}</span>
       <span className="mt-3 block h-2 overflow-hidden rounded-full bg-card"><span className="block h-full bg-brand" style={{ width: pct + '%' }} /></span>
       <span className="mt-1 block text-xs">{t('{a}/{b} việc xong', { a: s.done, b: s.n })}{s.late > 0 && <b> · {t('{n} việc trễ', { n: s.late })}</b>}</span>
     </button>) }
+  const chosen = sel ? all.filter((p) => sel.has(p.id)).map((p) => p.id) : []
   const live = all.filter((p) => !p.archivedAt), old = all.filter((p) => p.archivedAt)
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{t('Dự án')}</h1><button className="btn" onClick={() => sheet.set({ type: 'project', id: null })}><Plus size={18} />{t('Dự án mới')}</button></div>
+      <div className="mb-4 flex flex-wrap items-center gap-2"><h1 className="mr-auto text-2xl font-extrabold">{t('Dự án')}</h1>{all.length > 0 && !sel && <button className="btn" onClick={() => setSel(new Set())}><ListChecks size={18} />{t('Chọn nhiều')}</button>}<button className="btn" onClick={() => sheet.set({ type: 'project', id: null })}><Plus size={18} />{t('Dự án mới')}</button></div>
+      {sel && <div role="toolbar" aria-label={t('Chọn dự án để xoá')} className="card sticky top-2 z-10 mb-4 flex flex-wrap items-center gap-2 p-2 shadow-sm"><button className="icon" aria-label={t('Bỏ chọn')} onClick={() => setSel(null)}><X size={20} /></button><b className="mr-auto text-sm">{chosen.length ? t('{n} đã chọn', { n: chosen.length }) : t('Chạm vào dự án để chọn')}</b><button className="btn px-3! text-sm!" onClick={() => setSel(new Set(live.map((p) => p.id)))}>{t('Tất cả ({n})', { n: live.length })}</button><button className="btn danger px-3! text-sm!" disabled={!chosen.length} onClick={() => sheet.set({ type: 'delete', ids: chosen })}><Trash2 size={16} />{t('Xoá')}</button></div>}
       {!live.length && <Empty icon={<FolderOpen />} title={t('Chưa có dự án nào')}>{t('Mỗi khách hàng hoặc chiến dịch là một dự án. Gõ #tên trong Ghi nhanh cũng tạo được.')}</Empty>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3">{live.map(card)}</div>
       {old.length > 0 && <details className="mt-6"><summary className="flex min-h-11 cursor-pointer items-center font-bold text-mut">{t('Đã lưu trữ ({n})', { n: old.length })}</summary><div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3">{old.map(card)}</div></details>}
     </div>
+  )
+}
+
+const flip = (s: ReadonlySet<string>, id: string) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n }
+
+/** Hỏi rõ số phận của việc nằm trong dự án trước khi xoá */
+export function DeleteProjects({ ids }: { ids: string[] }) {
+  const n = store().all('task').filter((x) => !x.deletedAt && ids.includes(x.projectId ?? '')).length, one = ids.length === 1 && store().get('project', ids[0])?.name
+  const del = (tasks: boolean) => { removeProjects(ids, tasks); selecting.set(null); sheet.set(null); go('/projects') }
+  return (
+    <Modal title={one ? t('Xoá dự án') : t('Xoá {n} dự án', { n: ids.length })}>
+      {one && <p className="mb-2 font-semibold wrap-anywhere">{one}</p>}
+      <p className="mb-4 text-sm text-mut">{n ? t('Bên trong có {n} việc. Mọi thứ đã xoá nằm trong Thùng rác 30 ngày.', { n }) : t('Bên trong không có việc nào. Dự án nằm trong Thùng rác 30 ngày.')}</p>
+      <div className="grid gap-3">
+        <button className="btn hot" onClick={() => del(true)}><Trash2 size={18} />{n ? t('Xoá dự án và {n} việc', { n }) : t('Xoá')}</button>
+        {n > 0 && <button className="btn" onClick={() => del(false)}>{t('Chỉ xoá dự án, giữ lại việc')}</button>}
+        <button className="btn" onClick={() => sheet.set(null)}>{t('Không xoá')}</button>
+      </div>
+    </Modal>
   )
 }
 
@@ -57,7 +82,7 @@ export function ProjectSheet({ id }: { id: string | null }) {
         </fieldset>
         <div className="flex flex-wrap gap-3">
           {id && <button type="button" className="btn" onClick={() => { saveProject(id, { archivedAt: old?.archivedAt ? null : new Date().toISOString() }, old?.archivedAt ? t('Đã mở lại dự án') : t('Đã lưu trữ dự án')); sheet.set(null) }}>{old?.archivedAt ? t('Bỏ lưu trữ') : t('Lưu trữ')}</button>}
-          {id && <button type="button" className="btn danger" onClick={() => { remove('project', id); sheet.set(null); go('/projects') }}>{t('Xoá')}</button>}
+          {id && <button type="button" className="btn danger" onClick={() => sheet.set({ type: 'delete', ids: [id] })}>{t('Xoá')}</button>}
           <button className="btn pri flex-1">{t('Lưu')}</button></div>
       </form>
     </Modal>

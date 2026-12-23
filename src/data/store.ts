@@ -1,3 +1,5 @@
+import Dexie from 'dexie'
+import { filesName } from './files'
 import { Clock } from './hlc'
 import { DailyDB, type Pending, type Row } from './db'
 import { KINDS, type Kind, type Kinds } from './types'
@@ -156,5 +158,5 @@ export class Store {
     const rows = ids.map((d) => ({ ...d, data: null }))
     this.accept(rows); this.channel?.postMessage(rows)
   }
-  async wipe() { await this.chain; this.channel?.close(); await this.db.delete() }
+  async wipe() { await this.chain; this.channel?.close(); await this.db.delete(); await Dexie.delete(filesName(this.name)) }
 }
