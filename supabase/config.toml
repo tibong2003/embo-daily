@@ -1,0 +1,23 @@
+project_id = "embo-daily"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+
+[auth.email]
+enable_signup = true
+otp_length = 6
+
+[auth.email.template.magic_link]
+subject = "Mã đăng nhập Embo Daily"
+content_path = "./supabase/templates/code.html"
+
+[auth.email.template.confirmation]
+subject = "Mã đăng nhập Embo Daily"
+content_path = "./supabase/templates/code.html"
+
+[functions.send-reminders]
+verify_jwt = false
