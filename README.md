@@ -70,6 +70,7 @@ node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang
 ## Cách hoạt động
 
 - **Ghi vào máy trước.** Mỗi thao tác đổi giao diện ngay, ghi IndexedDB, rồi mới đẩy lên. Mất mạng vẫn dùng bình thường.
+- **Đóng trang giữa chừng.** Thay đổi chưa kịp xuống IndexedDB được ghi vào một nhật ký nhỏ ở `localStorage` lúc trang đóng, lần mở sau ghi nốt.
 - **Gộp theo từng trường.** Máy này sửa tên, máy kia sửa ghi chú thì giữ cả hai. Cùng sửa một trường thì lần sửa sau cùng thắng (đồng hồ lai, không lệ thuộc giờ máy chạy sai).
 - **Cách ly.** Mọi bản ghi nằm trong bảng `records` có RLS: người dùng chỉ đọc được dòng của mình, và chỉ ghi được qua hàm `push_changes`. Mỗi tài khoản có một IndexedDB riêng trên máy; đăng xuất thì xoá.
 
@@ -84,7 +85,10 @@ node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang
 
 ## Chưa có
 
-- Giai đoạn 2: Thư viện, Ý tưởng, Mục tiêu, review tuần, Google Calendar, AI, thống kê.
+- Trợ lý AI.
+- Lịch không đồng bộ hai chiều tức thời: lịch ngoài chỉ để xem, việc đưa ra bằng link iCal nên Google thường mất vài giờ mới cập nhật.
+- Tiện ích trên màn hình chính, và nút Chia sẻ trên iPhone: web không làm được. Android, Chrome, Edge thì có nút Chia sẻ.
+- Pomodoro cần giữ app mở mới kêu lúc hết giờ; đóng app thì giờ vẫn được cộng khi mở lại.
 - Đính kèm tệp vào việc (mới có ô link); mỗi việc chỉ có một lần nhắc.
 - Sao lưu máy chủ hằng ngày: phụ thuộc gói Supabase; người dùng có thể tự xuất JSON.
 - Nút Xong/Hoãn trên thông báo chỉ hiện ở trình duyệt có hỗ trợ (Chrome, Edge, Android). Trên iPhone, iPad chạm vào thông báo sẽ mở việc đó.

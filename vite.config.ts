@@ -19,6 +19,7 @@ export default defineConfig({
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: '/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        share_target: { action: '/share', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
         shortcuts: [{ name: 'Thêm việc', url: '/?new=1', icons: [{ src: '/icon-192.png', sizes: '192x192' }] }, { name: 'Kế hoạch', url: '/plan' }],
       },
     }),

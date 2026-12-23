@@ -1,13 +1,15 @@
-import { AlarmClock, ArrowLeft, Check, ExternalLink, Play, Plus, RotateCcw, Sun, Trash2, X } from 'lucide-react'
+import { AlarmClock, ArrowLeft, CalendarPlus, Check, ExternalLink, Play, Plus, RotateCcw, Sun, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { editTasks, offerUndo, planFor, postpone, setDone, setStatus, snooze, start, trash, uid, useAll, useNow, useProjects } from '../data/actions'
 import { store } from '../data/session'
 import type { Priority, Repeat, Task } from '../data/types'
 import { addDays, dmy, dow, instant, nowTime, toDay } from '../lib/dates'
 import { t } from '../lib/i18n'
+import { googleLink } from '../lib/ics'
 import { statusesOf } from '../lib/tasks'
 import { safeUrl } from '../lib/text'
 import { CheckBox, DueText, PRIO } from './bits'
+import { FocusButton } from './Focus'
 import { openTask, useRoute } from './state'
 
 export const REMINDS: [string, string][] = [['', 'Không nhắc'], ['0', 'Đúng giờ hạn'], ['10', 'Trước 10 phút'], ['30', 'Trước 30 phút'], ['60', 'Trước 1 giờ'], ['120', 'Trước 2 giờ'], ['1440', 'Trước 1 ngày'], ['2880', 'Trước 2 ngày']]
@@ -56,7 +58,7 @@ function Body({ task }: { task: Task }) {
   const set = (patch: Partial<Task>, text = t('Đã lưu thay đổi')) => editTasks([task.id], patch, text)
   const quiet = (patch: Partial<Task>) => editTasks([task.id], patch)
   const url = safeUrl(task.link), sel = 'field text-sm'
-  const status = statusesOf(project)
+  const status = statusesOf(project), gcal = googleLink(task)
   const rep = task.repeat
   const setRep = (v: string) => {
     const d = task.dueDate ?? now.day
@@ -84,6 +86,7 @@ function Body({ task }: { task: Task }) {
         {done ? <button className="btn" onClick={() => setDone([task.id], false)}><RotateCcw size={18} />{t('Mở lại')}</button> : <>
           <button className="btn pri" onClick={() => setDone([task.id], true)}><Check size={18} />{t('Xong')}</button>
           {status.find((s) => s.id === task.status)?.kind !== 'doing' && <button className="btn" onClick={() => start(task.id)}><Play size={16} />{t('Bắt đầu')}</button>}
+          <FocusButton id={task.id} title={task.title} />
           {task.planDate && task.planDate <= now.day
             ? <button className="btn" onClick={() => planFor([task.id], null)}><Sun size={18} />{t('Bỏ khỏi hôm nay')}</button>
             : <button className="btn" onClick={() => planFor([task.id], now.day)}><Sun size={18} />{t('Làm hôm nay')}</button>}
@@ -120,6 +123,7 @@ function Body({ task }: { task: Task }) {
         {rep?.freq === 'after' && <Line label={t('Số ngày')}><input type="number" min={1} max={999} inputMode="numeric" className={sel} value={rep.n} onChange={(e) => { const n = +e.target.value; if (n >= 1 && n <= 999) set({ repeat: { freq: 'after', n } }) }} /></Line>}
       </div>
 
+      {!done && gcal && <a className="btn mb-4 w-full" href={gcal} target="_blank" rel="noopener noreferrer"><CalendarPlus size={18} />{t('Thêm vào Google Calendar')}</a>}
       {!done && task.remindAt && <div className="mb-4 flex flex-wrap items-center gap-2 text-sm"><AlarmClock size={18} className="text-leaf" />
         <span className="text-mut">{t('Nhắc {d} lúc {h}', { d: dmy(toDay(new Date(task.remindAt))), h: nowTime(new Date(task.remindAt)) })}</span>
         {[['10 phút', () => new Date(Date.now() + 6e5).toISOString()], ['1 giờ', () => new Date(Date.now() + 36e5).toISOString()], ['Tối nay', () => instant(now.day, now.time < '20:00' ? '20:00' : '22:00')], ['Ngày mai', () => instant(addDays(now.day, 1), '09:00')]].map(([l, f]) =>
