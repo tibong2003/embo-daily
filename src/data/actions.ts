@@ -4,11 +4,12 @@ import { isSkip, logId } from '../lib/habits'
 import { t } from '../lib/i18n'
 import type { Parsed } from '../lib/parse'
 import { nextId, nextOccurrence, remindInstant, statusesOf, statusOf } from '../lib/tasks'
+import { sameFile } from '../lib/sheets'
 import { fold, slug } from '../lib/text'
 import { atom, say } from '../ui/state'
 import { session, store } from './session'
 import type { Change, Snapshot } from './store'
-import { COLORS, settingsDefaults, taskDefaults, type Habit, type Kind, type Kinds, type Project, type Settings, type StatusKind, type Task } from './types'
+import { COLORS, settingsDefaults, taskDefaults, type Habit, type Kind, type Kinds, type Project, type Settings, type SheetDoc, type StatusKind, type Task } from './types'
 
 export const uid = () => crypto.randomUUID()
 export const localDay = (iso: string) => toDay(new Date(iso))
@@ -174,8 +175,18 @@ export function skipHabit(h: Habit, day: string) {
   run([{ kind: 'log', id, patch: { habitId: h.id, date: day, count: logs.get(id)?.count ?? 0, skip: !isSkip(h, logs, day), deletedAt: null } }], t('Đã đổi ngày nghỉ có phép'))
 }
 export const saveHabit = (id: string | null, p: Partial<Habit>) => store().mutate([{ kind: 'habit', id: id ?? uid(), patch: id ? p : { createdAt: new Date().toISOString(), deletedAt: null, ...p } }])
-export const remove = (kind: 'habit' | 'project', id: string) => run([{ kind, id, patch: { deletedAt: new Date().toISOString() } }], t('Đã xoá'))
+export const remove = (kind: 'habit' | 'project' | 'sheet', id: string) => run([{ kind, id, patch: { deletedAt: new Date().toISOString() } }], t('Đã xoá'))
 export const saveProject = (id: string, p: Partial<Project>, text?: string) => run([{ kind: 'project', id, patch: p }], text)
+
+// --- Bảng tính
+export function addSheets(list: { name: string; url: string }[], projectId: string | null = null) {
+  const have = store().all('sheet').filter((s) => !s.deletedAt), fresh = list.filter((x, i) => !have.some((s) => sameFile(s.url, x.url)) && list.findIndex((y) => sameFile(y.url, x.url)) === i)
+  if (!fresh.length) return say(t('Bảng tính này đã có trong danh sách'))
+  const now = new Date().toISOString()
+  run(fresh.map((x) => ({ kind: 'sheet', id: uid(), patch: { name: x.name.slice(0, 200), url: x.url, projectId, pinned: false, openedAt: null, createdAt: now, deletedAt: null } }) as Change), t('Đã thêm {n} bảng tính', { n: fresh.length }))
+}
+export const saveSheet = (id: string, p: Partial<SheetDoc>, text?: string) => run([{ kind: 'sheet', id, patch: p }], text)
+export const opened = (id: string) => { store().mutate([{ kind: 'sheet', id, patch: { openedAt: new Date().toISOString() } }]) }
 
 /** Việc lặp được đánh dấu xong từ thông báo: máy chủ không sinh lần sau, app sinh bù khi mở. */
 export function healRepeats() {
@@ -189,14 +200,14 @@ export function healRepeats() {
 export function purgeOld() {
   if (session.get()!.account) return
   const lim = new Date(Date.now() - 30 * 864e5).toISOString()
-  const ids = (['task', 'project', 'habit'] as const).flatMap((kind) => store().all(kind).filter((x) => x.deletedAt && x.deletedAt < lim).map((x) => ({ kind, id: x.id })))
+  const ids = (['task', 'project', 'habit', 'sheet'] as const).flatMap((kind) => store().all(kind).filter((x) => x.deletedAt && x.deletedAt < lim).map((x) => ({ kind, id: x.id })))
   if (ids.length) store().drop(ids)
 }
 export function purge(items: { kind: Kind; id: string }[]) {
   if (session.get()!.account) store().mutate(items.map((x) => ({ ...x, patch: { purge: true } }) as unknown as Change))
   store().drop(session.get()!.account ? [] : items)
 }
-export const restore = (kind: 'task' | 'project' | 'habit', id: string) => run([{ kind, id, patch: { deletedAt: null } } as Change], t('Đã khôi phục'))
+export const restore = (kind: 'task' | 'project' | 'habit' | 'sheet', id: string) => run([{ kind, id, patch: { deletedAt: null } } as Change], t('Đã khôi phục'))
 
 export function seedSample() {
   const d = today(), a = newProject({ name: 'Coffee | Social', color: 'yellow', client: 'Coffee' }), b = newProject({ name: 'Skincare | Tết 2027', color: 'pink', client: 'Skincare' }), c = newProject({ name: 'Homestay | Blog', color: 'sky', client: 'Homestay' })

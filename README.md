@@ -40,7 +40,17 @@ Sau đó mở `supabase/schedule.sql`, thay `<PROJECT_REF>` và chạy một l�
 
 Import thư mục này (Vercel tự nhận Vite) và đặt các biến trong `.env.example`. `vercel.json` đã lo phần định tuyến. Nơi khác cũng được, miễn là có HTTPS, trỏ mọi đường dẫn về `index.html`, và không cache `sw.js`.
 
-**4. Trên iPhone, iPad**
+**4. Chọn Google Sheet (không bắt buộc)**
+
+Chưa làm bước này thì người dùng vẫn thêm được Sheet bằng cách dán link. Trong [Google Cloud Console](https://console.cloud.google.com), cùng một dự án:
+
+1. Bật *Google Picker API* và *Google Drive API*.
+2. Google Auth Platform: loại người dùng *External*, thêm quyền `.../auth/drive.file`, rồi *Publish app*.
+3. Tạo OAuth client loại *Web application*; Authorized redirect URIs: `https://<địa chỉ app>/sheets`. Không dùng tới client secret.
+4. Tạo API key, giới hạn theo trang web (`https://<địa chỉ app>/*`) và chỉ cho Google Picker API.
+5. Đặt `VITE_GOOGLE_CLIENT_ID` và `VITE_GOOGLE_API_KEY` rồi dựng lại.
+
+**5. Trên iPhone, iPad**
 
 Mở bằng Safari → Chia sẻ → Thêm vào MH chính, rồi mở từ biểu tượng và bật nhắc trong Cài đặt. Apple chỉ cho web app đã thêm vào màn hình chính nhận thông báo (iOS/iPadOS 16.4 trở lên).
 

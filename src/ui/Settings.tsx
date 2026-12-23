@@ -1,4 +1,4 @@
-import { Bell, CheckCircle2, ChevronRight, Cloud, CloudOff, Download, FileUp, Folder, Inbox, Keyboard, RotateCcw, Search, Settings2, Shield, Smartphone, Trash2 } from 'lucide-react'
+import { Bell, CheckCircle2, ChevronRight, Cloud, CloudOff, Download, FileUp, Folder, Inbox, Keyboard, RotateCcw, Search, Settings2, Shield, Smartphone, Table2, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { findProject, newProject, purge, restore, saveSettings, useAll, useSettings } from '../data/actions'
 import { disablePush, enablePush, isInstalled, isIOS, pushState } from '../data/push'
@@ -8,6 +8,7 @@ import { KINDS, taskDefaults, type Kind, type Settings as Cfg, type Task } from 
 import { FIELDS, guessMapping, parseCsv, readDate, readPriority, readStatus, readTime, tidyTable, toCsv, unguard, type Field } from '../lib/csv'
 import { dmy, isDay, today, toDay } from '../lib/dates'
 import { t } from '../lib/i18n'
+import { isWeb } from '../lib/sheets'
 import { statusOf } from '../lib/tasks'
 import { fold } from '../lib/text'
 import { Empty, Modal, PRIO, Seg } from './bits'
@@ -31,6 +32,7 @@ export function More() {
       <div className="card overflow-hidden">
         <Item icon={<Inbox />} label={t('Chưa xếp ngày')} right={n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go('/inbox')} />
         <Item icon={<Folder />} label={t('Dự án')} onClick={() => go('/projects')} />
+        <Item icon={<Table2 />} label={t('Bảng tính')} onClick={() => go('/sheets')} />
         <Item icon={<Search />} label={t('Tìm kiếm')} onClick={() => sheet.set({ type: 'palette' })} />
         <Item icon={<Trash2 />} label={t('Thùng rác')} onClick={() => go('/trash')} />
         <Item icon={<Keyboard />} label={t('Phím tắt')} onClick={() => sheet.set({ type: 'shortcuts' })} />
@@ -169,18 +171,19 @@ function checkRec(kind: Kind, r: any) {
   if (kind === 'task') return typeof r.title === 'string' && str('note', 'link', 'nextStep', 'status', 'projectId', 'dueTime', 'remindAt', 'completedAt', 'deletedAt', 'createdAt') && arr('labels', 'checklist') && day('dueDate', 'startDate', 'planDate') && (r.checklist ?? []).every((c: any) => typeof c?.t === 'string' && typeof c.id === 'string') && (r.labels ?? []).every((l: any) => typeof l === 'string')
   if (kind === 'project') return typeof r.name === 'string' && str('client', 'goal', 'note', 'icon', 'color') && arr('statuses') && day('dueDate')
   if (kind === 'habit') return typeof r.name === 'string' && typeof r.target === 'number' && ['daily', 'weekly', 'days'].includes(r.freq?.type) && (r.freq.type !== 'days' || Array.isArray(r.freq.days))
+  if (kind === 'sheet') return typeof r.name === 'string' && isWeb(r.url) && str('projectId', 'openedAt', 'createdAt', 'deletedAt') && typeof r.createdAt === 'string'
   if (kind === 'log') return typeof r.habitId === 'string' && isDay(r.date) && typeof r.count === 'number'
   return r.id === 'settings' && str('name', 'morning', 'evening')
 }
 
 export function Trash() {
-  const tasks = useAll('task'), projects = useAll('project'), habits = useAll('habit')
-  const list = useMemo(() => [...tasks.map((x) => ({ kind: 'task' as const, id: x.id, name: x.title, at: x.deletedAt })), ...projects.map((x) => ({ kind: 'project' as const, id: x.id, name: x.name, at: x.deletedAt })), ...habits.map((x) => ({ kind: 'habit' as const, id: x.id, name: x.name, at: x.deletedAt }))].filter((x) => x.at).sort((a, b) => (a.at! < b.at! ? 1 : -1)), [tasks, projects, habits])
+  const tasks = useAll('task'), projects = useAll('project'), habits = useAll('habit'), sheets = useAll('sheet')
+  const list = useMemo(() => [...tasks.map((x) => ({ kind: 'task' as const, id: x.id, name: x.title, at: x.deletedAt })), ...projects.map((x) => ({ kind: 'project' as const, id: x.id, name: x.name, at: x.deletedAt })), ...habits.map((x) => ({ kind: 'habit' as const, id: x.id, name: x.name, at: x.deletedAt })), ...sheets.map((x) => ({ kind: 'sheet' as const, id: x.id, name: x.name, at: x.deletedAt }))].filter((x) => x.at).sort((a, b) => (a.at! < b.at! ? 1 : -1)), [tasks, projects, habits, sheets])
   const [sure, setSure] = useState(false)
   return (
     <div className="mx-auto max-w-2xl"><h1 className="text-2xl font-extrabold">{t('Thùng rác')}</h1><p className="mb-4 text-sm text-mut">{t('Mục đã xoá được giữ 30 ngày.')}</p>
       {!list.length && <Empty icon={<Trash2 />} title={t('Thùng rác trống')} />}
-      <ul className="grid gap-2">{list.slice(0, 200).map((x) => <li key={x.kind + x.id} className="card flex items-center gap-2 py-1 pl-4 pr-1"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name || t('(chưa đặt tên)')}</span><span className="text-xs text-mut">{t({ task: 'Việc', project: 'Dự án', habit: 'Thói quen' }[x.kind])} · {t('xoá ngày {d}', { d: dmy(toDay(new Date(x.at!))) })}</span></span><button className="btn px-3! text-sm!" onClick={() => restore(x.kind, x.id)}><RotateCcw size={16} />{t('Khôi phục')}</button></li>)}</ul>
+      <ul className="grid gap-2">{list.slice(0, 200).map((x) => <li key={x.kind + x.id} className="card flex items-center gap-2 py-1 pl-4 pr-1"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name || t('(chưa đặt tên)')}</span><span className="text-xs text-mut">{t({ task: 'Việc', project: 'Dự án', habit: 'Thói quen', sheet: 'Bảng tính' }[x.kind])} · {t('xoá ngày {d}', { d: dmy(toDay(new Date(x.at!))) })}</span></span><button className="btn px-3! text-sm!" onClick={() => restore(x.kind, x.id)}><RotateCcw size={16} />{t('Khôi phục')}</button></li>)}</ul>
       {list.length > 0 && <button className="btn danger mt-4" onClick={() => { if (!sure) return setSure(true); purge(list.map(({ kind, id }) => ({ kind, id }))); setSure(false) }}>{sure ? t('Bấm lần nữa để xoá vĩnh viễn {n} mục', { n: list.length }) : t('Dọn sạch thùng rác')}</button>}
     </div>
   )
@@ -222,5 +225,5 @@ export function InstallSheet() {
   return <Modal title={t('Cài Embo Daily như ứng dụng')}>{ev && <button className="btn pri mb-4 w-full" onClick={async () => { await ev.prompt(); setEv(null) }}>{t('Cài ngay')}</button>}<dl className="grid gap-3">{rows.map(([a, b]) => <div key={a} className="card p-3"><dt className="font-bold">{a}</dt><dd className="text-sm text-mut">{t(b)}</dd></div>)}</dl></Modal>
 }
 export function PrivacySheet() {
-  return <Modal title={t('Quyền riêng tư')}><ul className="grid list-disc gap-2 pl-5 text-sm">{['Embo Daily lưu email đăng nhập, việc, dự án, thói quen, cài đặt và địa chỉ nhận thông báo của từng thiết bị. Chỉ dùng để đồng bộ và nhắc việc.', 'Dữ liệu nằm trên máy của bạn và trên máy chủ của Embo Daily. Tài khoản khác không đọc được.', 'Nội dung nhắc việc đi qua dịch vụ thông báo của Apple, Google, Microsoft hoặc Mozilla, đã mã hoá đầu cuối tới trình duyệt.', 'Bản này không dùng AI và không gửi dữ liệu cho dịch vụ AI nào.', 'Xuất toàn bộ dữ liệu bất cứ lúc nào trong Cài đặt.', 'Xoá tài khoản sẽ xoá ngay mọi dữ liệu khỏi máy chủ.'].map((x) => <li key={x}>{t(x)}</li>)}</ul></Modal>
+  return <Modal title={t('Quyền riêng tư')}><ul className="grid list-disc gap-2 pl-5 text-sm">{['Embo Daily lưu email đăng nhập, việc, dự án, thói quen, cài đặt và địa chỉ nhận thông báo của từng thiết bị. Chỉ dùng để đồng bộ và nhắc việc.', 'Dữ liệu nằm trên máy của bạn và trên máy chủ của Embo Daily. Tài khoản khác không đọc được.', 'Nội dung nhắc việc đi qua dịch vụ thông báo của Apple, Google, Microsoft hoặc Mozilla, đã mã hoá đầu cuối tới trình duyệt.', 'Mục Bảng tính chỉ lưu tên và link. Khi bạn thêm bằng Google, Embo Daily chỉ được phép với những tệp bạn tự chọn, không đọc nội dung và không lưu quyền truy cập đó.', 'Bản này không dùng AI và không gửi dữ liệu cho dịch vụ AI nào.', 'Xuất toàn bộ dữ liệu bất cứ lúc nào trong Cài đặt.', 'Xoá tài khoản sẽ xoá ngay mọi dữ liệu khỏi máy chủ.'].map((x) => <li key={x}>{t(x)}</li>)}</ul></Modal>
 }

@@ -2,6 +2,7 @@ import { ls, PREVIEW } from './lib/storage'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { healRepeats, purgeOld, saveSettings, settings, useNow } from './data/actions'
+import { readReturn } from './data/google'
 import { boot, onAfterSync, session, store, syncNow } from './data/session'
 import { checkPush, closeStale, pushState } from './data/push'
 import { nowTime } from './lib/dates'
@@ -11,6 +12,7 @@ import { App } from './ui/App'
 import { go, say } from './ui/state'
 import { useEffect } from 'react'
 
+if (!PREVIEW) readReturn()
 document.documentElement.dataset.theme = ls.get('embo-daily:dark') ? 'dark' : 'light'
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as any).__install = e })
 // Bàn phím ảo của iOS đè lên trang; đẩy các tấm trượt lên trên nó

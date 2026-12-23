@@ -62,6 +62,8 @@ export interface Habit {
   deletedAt: string | null
 }
 export interface HabitLog { id: string; habitId: string; date: string; count: number; skip: boolean; deletedAt: string | null }
+/** Bảng tính trong mục "Bảng tính": chỉ lưu tên và link, không lưu nội dung */
+export interface SheetDoc { id: string; name: string; url: string; projectId: string | null; pinned: boolean; openedAt: string | null; createdAt: string; deletedAt: string | null }
 export interface Settings {
   id: 'settings'
   name: string
@@ -73,9 +75,9 @@ export interface Settings {
   defaultRemind: number | null
   tz: string
 }
-export interface Kinds { task: Task; project: Project; habit: Habit; log: HabitLog; settings: Settings }
+export interface Kinds { task: Task; project: Project; habit: Habit; log: HabitLog; sheet: SheetDoc; settings: Settings }
 export type Kind = keyof Kinds
-export const KINDS: Kind[] = ['task', 'project', 'habit', 'log', 'settings']
+export const KINDS: Kind[] = ['task', 'project', 'habit', 'log', 'sheet', 'settings']
 
 export const DEFAULT_STATUSES: Status[] = [
   { id: 'todo', name: 'Chưa làm', kind: 'todo' },

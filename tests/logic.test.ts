@@ -1,3 +1,5 @@
+import { cleanLink, findSheets, sameFile, sortSheets } from '../src/lib/sheets'
+import type { SheetDoc } from '../src/data/types'
 import { describe, expect, it } from 'vitest'
 import { taskDefaults, type Habit, type HabitLog, type Task } from '../src/data/types'
 import { guessMapping, parseCsv, readDate, readStatus, toCsv } from '../src/lib/csv'
@@ -74,4 +76,24 @@ describe('CSV, chữ, ngày', () => {
     expect(safeUrl('a.vn/x')).toBe('https://a.vn/x')
   })
   it('tháng và tuần', () => { expect(addMonths('2026-12-31', 2)).toBe('2027-02-28'); expect(weekStart('2026-12-27')).toBe('2026-12-21') })
+})
+
+describe('bảng tính', () => {
+  const S = (p: Partial<SheetDoc>): SheetDoc => ({ id: p.name!, name: '', url: 'https://a.vn/', projectId: null, pinned: false, openedAt: null, createdAt: '2026-01-01', deletedAt: null, ...p })
+  const g = 'https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWx'
+  it('nhận link web, chặn thứ khác', () => {
+    expect(cleanLink('  ' + g + '/edit#gid=0 ')).toBe(g + '/edit#gid=0')
+    expect(cleanLink('docs.google.com/spreadsheets/d/x')).toBe('https://docs.google.com/spreadsheets/d/x')
+    for (const x of ['', 'lịch tháng 12', 'javascript:alert(1)', 'https://', 'data:text/html,x']) expect(cleanLink(x)).toBeNull()
+  })
+  it('cùng tệp dù đuôi link khác nhau', () => {
+    expect(sameFile(g + '/edit#gid=1', g.replace('/d/', '/u/2/d/') + '/view')).toBe(true)
+    expect(sameFile(g, g + 'yz')).toBe(false)
+    expect(sameFile('https://a.vn/1', 'https://a.vn/2')).toBe(false)
+  })
+  it('ghim trước, rồi mới mở gần đây; tìm không dấu theo tên và dự án', () => {
+    const a = [S({ name: 'Cũ', openedAt: '2026-01-02' }), S({ name: 'Mới', openedAt: '2026-03-01' }), S({ name: 'Ghim', pinned: true }), S({ name: 'Đăng bài', createdAt: '2026-02-01', projectId: 'p' })]
+    expect(sortSheets(a).map((x) => x.name)).toEqual(['Ghim', 'Mới', 'Đăng bài', 'Cũ'])
+    expect(findSheets(a, 'coffee dang', (id) => (id ? 'Coffee | Social' : '')).map((x) => x.name)).toEqual(['Đăng bài'])
+  })
 })
