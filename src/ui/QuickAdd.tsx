@@ -63,8 +63,8 @@ export function QuickAdd({ preset = {} }: { preset?: Extract<Sheet, { type: 'qui
           {p.labels.map((l) => <span key={l} className="chip min-h-11 bg-lavender px-3 text-sm"><Tag size={15} />{l}</span>)}
         </div>
         <label className="mt-4 flex min-h-12 items-center gap-3 rounded-xl bg-soft px-3 font-semibold"><Sun size={18} className="text-leaf" /><span className="flex-1">{t('Thêm vào Hôm nay')}</span><input type="checkbox" className="size-6 accent-brand" checked={today} onChange={(e) => setToday(e.target.checked)} /></label>
-        <div className="mt-4 grid grid-cols-[1fr_1.4fr] gap-3">
-          <button type="button" className="btn px-2!" onClick={() => save(true)}><Inbox size={18} />{t('Vào Hộp thư')}</button>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button type="button" className="btn px-2!" onClick={() => save(true)}><Inbox size={18} />{t('Chưa xếp ngày')}</button>
           <button className="btn pri">{t('Lưu')}</button>
         </div>
       </form>

@@ -29,7 +29,7 @@ export function More() {
   return (
     <div className="mx-auto max-w-xl"><h1 className="mb-1 text-2xl font-extrabold">{t('Thêm')}</h1><div className="mb-4 text-mut"><SyncBadge /></div>
       <div className="card overflow-hidden">
-        <Item icon={<Inbox />} label={t('Hộp thư')} right={n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go('/inbox')} />
+        <Item icon={<Inbox />} label={t('Chưa xếp ngày')} right={n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go('/inbox')} />
         <Item icon={<Folder />} label={t('Dự án')} onClick={() => go('/projects')} />
         <Item icon={<Search />} label={t('Tìm kiếm')} onClick={() => sheet.set({ type: 'palette' })} />
         <Item icon={<Trash2 />} label={t('Thùng rác')} onClick={() => go('/trash')} />

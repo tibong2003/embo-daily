@@ -181,9 +181,9 @@ export function Inbox() {
   const items = useInbox(), now = useNow(), projects = useProjects()
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-extrabold">{t('Hộp thư')}</h1>
+      <h1 className="text-2xl font-extrabold">{t('Chưa xếp ngày')}</h1>
       <p className="mb-4 text-sm text-mut">{t('Việc chưa có ngày nằm ở đây. Cho mỗi việc một ngày là xong.')}</p>
-      {!items.length && <Empty icon={<InboxIcon />} title={t('Hộp thư trống')}>{t('Mọi việc đều đã có ngày.')}</Empty>}
+      {!items.length && <Empty icon={<InboxIcon />} title={t('Không còn việc nào chưa xếp ngày')}>{t('Mọi việc đều đã có ngày.')}</Empty>}
       <div className="grid gap-4">{items.slice(0, 100).map((x) => (
         <div key={x.id}>
           <TaskList tasks={[x]} />
