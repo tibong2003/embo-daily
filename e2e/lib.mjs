@@ -12,7 +12,7 @@ export const D = {
   laptop: { viewport: { width: 1280, height: 800 } },
   desktop: { viewport: { width: 1920, height: 1080 } },
 }
-export const ctxOf = (b, name, extra = {}) => b.newContext({ locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', ...D[name], ...extra })
+export const ctxOf = async (b, name, extra = {}) => { const c = await b.newContext({ locale: 'vi-VN', timezoneId: 'Asia/Ho_Chi_Minh', ...D[name], ...extra }); c.setDefaultTimeout(8000); return c }
 let fails = 0
 export const ok = (c, m) => { if (!c) fails++; console.log((c ? '  ✓ ' : '  ✗ ') + m) }
 export const done = () => { console.log(fails ? `\n${fails} lỗi` : '\nTất cả đạt'); process.exitCode = fails ? 1 : 0 }

@@ -176,14 +176,20 @@ export function skipHabit(h: Habit, day: string) {
 }
 export const saveHabit = (id: string | null, p: Partial<Habit>) => store().mutate([{ kind: 'habit', id: id ?? uid(), patch: id ? p : { createdAt: new Date().toISOString(), deletedAt: null, ...p } }])
 export const remove = (kind: 'habit' | 'project' | 'sheet', id: string) => run([{ kind, id, patch: { deletedAt: new Date().toISOString() } }], t('Đã xoá'))
+/** Xoá dự án; việc bên trong đi cùng hoặc ở lại tuỳ người dùng. Một lần Hoàn tác trả lại tất cả. */
+export function removeProjects(ids: string[], tasks: boolean) {
+  const at = new Date().toISOString(), set = new Set(ids), inside = tasks ? store().all('task').filter((x) => !x.deletedAt && set.has(x.projectId ?? '')) : []
+  run([...ids.map((id) => ({ kind: 'project', id, patch: { deletedAt: at } }) as Change), ...inside.map((x) => ({ kind: 'task', id: x.id, patch: { deletedAt: at } }) as Change)],
+    inside.length ? t('Đã xoá {a} dự án và {b} việc', { a: ids.length, b: inside.length }) : t('Đã xoá {n} dự án', { n: ids.length }))
+}
 export const saveProject = (id: string, p: Partial<Project>, text?: string) => run([{ kind: 'project', id, patch: p }], text)
 
-// --- Bảng tính
+// --- Tài liệu
 export function addSheets(list: { name: string; url: string }[], projectId: string | null = null) {
   const have = store().all('sheet').filter((s) => !s.deletedAt), fresh = list.filter((x, i) => !have.some((s) => sameFile(s.url, x.url)) && list.findIndex((y) => sameFile(y.url, x.url)) === i)
-  if (!fresh.length) return say(t('Bảng tính này đã có trong danh sách'))
+  if (!fresh.length) return say(t('Tài liệu này đã có trong danh sách'))
   const now = new Date().toISOString()
-  run(fresh.map((x) => ({ kind: 'sheet', id: uid(), patch: { name: x.name.slice(0, 200), url: x.url, projectId, pinned: false, openedAt: null, createdAt: now, deletedAt: null } }) as Change), t('Đã thêm {n} bảng tính', { n: fresh.length }))
+  run(fresh.map((x) => ({ kind: 'sheet', id: uid(), patch: { name: x.name.slice(0, 200), url: x.url, projectId, pinned: false, openedAt: null, createdAt: now, deletedAt: null } }) as Change), t('Đã thêm {n} tài liệu', { n: fresh.length }))
 }
 export const saveSheet = (id: string, p: Partial<SheetDoc>, text?: string) => run([{ kind: 'sheet', id, patch: p }], text)
 export const opened = (id: string) => { store().mutate([{ kind: 'sheet', id, patch: { openedAt: new Date().toISOString() } }]) }

@@ -76,6 +76,17 @@
     .hide-xl { display: none !important; }
   }
   @media (min-width: 1440px) { .shell { grid-template-columns: 240px minmax(0, 1fr) 380px; } .page { padding-inline: 32px; } }
+  /* Trang xem tài liệu: dùng hết bề ngang, cao vừa màn hình */
+  @media (min-width: 1100px) { .shell[data-wide] { grid-template-columns: 212px minmax(0, 1fr); } .shell[data-wide] .detail-empty { display: none; } }
+  .viewer { display: flex; flex-direction: column; height: calc(100dvh - 104px - var(--safe-b) - env(safe-area-inset-top)); min-height: 360px; }
+  @media (min-width: 600px) { .viewer { height: calc(100dvh - 48px); margin-bottom: -64px; } }
+  .grid-view { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; }
+  .grid-view table { border-collapse: separate; border-spacing: 0; }
+  .grid-view th, .grid-view td { border: solid var(--line); border-width: 0 1px 1px 0; padding: 6px 10px; vertical-align: top; }
+  .grid-view td { min-width: 72px; max-width: 420px; white-space: pre-wrap; overflow-wrap: break-word; user-select: text; -webkit-user-select: text; }
+  .grid-view td.text-right { white-space: nowrap; }
+  .grid-view th { position: sticky; background: var(--soft); color: var(--mut); font-size: 12px; font-weight: 600; text-align: center; }
+  .grid-view thead th { top: 0; z-index: 2; } .grid-view tbody th { left: 0; z-index: 1; } .grid-view thead th:first-child { left: 0; z-index: 3; }
 
   .nav { display: flex; align-items: center; gap: 12px; min-height: 44px; min-width: 44px; justify-content: center; border-radius: 12px; font-weight: 600; font-size: 14px; }
   .side .nav[aria-current] { background: rgb(255 255 255 / .2); }
@@ -120,4 +131,7 @@
 @layer components {
   .toast { position: fixed; inset: auto 12px calc(var(--safe-b) + var(--kb) + 84px); margin: 0 auto; width: auto; max-width: 440px; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 14px; border: 0; border-radius: 14px; background: #14201a; color: #fff; font-size: 14px; font-weight: 600; z-index: 60; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
   @media (min-width: 600px) { .toast { bottom: 24px; } }
+  /* Đang chọn nhiều: thông báo nằm trên thanh thao tác, không che nút */
+  body:has([data-bulk]) .toast { bottom: calc(var(--safe-b) + var(--kb) + 148px); }
+  @media (min-width: 600px) { body:has([data-bulk]) .toast { bottom: 88px; } }
 }

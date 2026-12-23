@@ -1,3 +1,4 @@
+import { moveFiles } from './files'
 import { ls, PREVIEW } from '../lib/storage'
 import type { SupabaseClient, User } from '@supabase/supabase-js'
 import { t } from '../lib/i18n'
@@ -75,6 +76,7 @@ export async function signedIn(user: User) {
     const from = cur.account ? null : cur.store
     if (from) { await from.flush(); moved = KINDS.flatMap((kind) => from.all(kind).map((r) => ({ kind, id: r.id, patch: { ...r } }) as Change)) }
     const s = await use(acc)
+    if (from) await moveFiles(from.name, s.name).catch((e) => console.warn(e))
     if (moved.length) {
       s.mutate(moved.filter((m) => !(m.kind === 'settings' && s.get('settings', 'settings'))))
       await s.flush()

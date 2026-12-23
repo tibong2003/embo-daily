@@ -1,4 +1,4 @@
-import { Bell, CheckCircle2, ChevronRight, Cloud, CloudOff, Download, FileUp, Folder, Inbox, Keyboard, RotateCcw, Search, Settings2, Shield, Smartphone, Table2, Trash2 } from 'lucide-react'
+import { Bell, CheckCircle2, ChevronRight, Cloud, CloudOff, Download, FileUp, Folder, Inbox, Keyboard, RotateCcw, Search, Settings2, Shield, Smartphone, Files, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { findProject, newProject, purge, restore, saveSettings, useAll, useSettings } from '../data/actions'
 import { disablePush, enablePush, isInstalled, isIOS, pushState } from '../data/push'
@@ -32,7 +32,7 @@ export function More() {
       <div className="card overflow-hidden">
         <Item icon={<Inbox />} label={t('Chưa xếp ngày')} right={n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go('/inbox')} />
         <Item icon={<Folder />} label={t('Dự án')} onClick={() => go('/projects')} />
-        <Item icon={<Table2 />} label={t('Bảng tính')} onClick={() => go('/sheets')} />
+        <Item icon={<Files />} label={t('Tài liệu')} onClick={() => go('/sheets')} />
         <Item icon={<Search />} label={t('Tìm kiếm')} onClick={() => sheet.set({ type: 'palette' })} />
         <Item icon={<Trash2 />} label={t('Thùng rác')} onClick={() => go('/trash')} />
         <Item icon={<Keyboard />} label={t('Phím tắt')} onClick={() => sheet.set({ type: 'shortcuts' })} />
@@ -132,6 +132,11 @@ export function ImportSheet() {
     } catch { say(t('Tệp này không phải bản sao lưu của Embo Daily.'), undefined, 'error') }
   }
   const col = (f: Field) => { const e = Object.entries(map).find(([, v]) => v === f); return e ? +e[0] : -1 }
+  // Cho biết trước sẽ tạo bao nhiêu việc và dự án, tránh nhập nhầm cả bảng
+  const [count, fresh] = useMemo(() => {
+    const ti = col('title'), pi = col('project'), use = (rows ?? []).slice(1).filter((r) => ti >= 0 && unguard((r[ti] ?? '').trim())), have = new Set(store().all('project').filter((p) => !p.deletedAt).map((p) => fold(p.name)))
+    return [use.length, pi < 0 ? 0 : [...new Set(use.map((r) => fold(unguard((r[pi] ?? '').trim()))))].filter((x) => x && !have.has(x)).length]
+  }, [rows, map])
   const run = () => {
     if (!rows) return
     const ti = col('title'), ch: Change[] = [], made = new Map<string, string>()
@@ -150,6 +155,7 @@ export function ImportSheet() {
   return (
     <Modal title={t('Nhập dữ liệu')}>
       {!rows ? <div className="grid gap-3">
+        <p className="rounded-xl bg-yellow p-3 text-sm">{t('Mỗi dòng trong bảng sẽ thành một việc.')} <button className="min-h-11 font-bold underline" onClick={() => { sheet.set(null); go('/sheets') }}>{t('Tôi chỉ muốn xem tệp')}</button></p>
         <p className="text-sm text-mut">{t('Chọn tệp Excel (.xlsx), CSV hoặc bản sao lưu của Embo Daily. Với Google Sheet: bôi đen bảng, sao chép rồi dán vào ô dưới.')}</p>
         <button className="btn" onClick={() => file.current!.click()}><FileUp size={18} />{t('Chọn tệp')}</button>
         <input ref={file} type="file" hidden accept=".xlsx,.xlsm,.xls,.csv,.tsv,.txt,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) loadFile(f) }} />
@@ -160,6 +166,7 @@ export function ImportSheet() {
         <p className="text-sm text-mut">{t('Tìm thấy {n} dòng. Kiểm tra mỗi cột ứng với gì:', { n: rows.length - 1 })}</p>
         <div className="grid gap-2">{rows[0].map((h, i) => <label key={i} className="grid grid-cols-2 items-center gap-2 text-sm"><span className="min-w-0"><b className="block truncate">{h || t('Cột {n}', { n: i + 1 })}</b><span className="block truncate text-mut">{rows[1][i]}</span></span><select className="field" value={map[i] ?? ''} onChange={(e) => { const v = e.target.value as Field; setMap((m) => { const n = Object.fromEntries(Object.entries(m).filter(([k, x]) => +k !== i && x !== v)) as Record<number, Field>; if (v) n[i] = v; return n }) }}><option value="">{t('Bỏ qua')}</option>{FIELDS.map(([f, l]) => <option key={f} value={f}>{t(l)}</option>)}</select></label>)}</div>
         <div className="flex gap-3"><button className="btn" onClick={() => setRows(null)}>{t('Quay lại')}</button><button className="btn pri flex-1" disabled={col('title') < 0} onClick={run}>{t('Nhập {n} dòng', { n: rows.length - 1 })}</button></div>
+        {col('title') >= 0 && <p className="text-sm font-semibold" role="status">{fresh ? t('Sẽ tạo {a} việc và {b} dự án mới.', { a: count, b: fresh }) : t('Sẽ tạo {a} việc.', { a: count })}</p>}
         {col('title') < 0 && <p className="text-sm text-hot">{t('Hãy chọn cột chứa Tên việc.')}</p>}
       </div>}
     </Modal>
@@ -183,7 +190,7 @@ export function Trash() {
   return (
     <div className="mx-auto max-w-2xl"><h1 className="text-2xl font-extrabold">{t('Thùng rác')}</h1><p className="mb-4 text-sm text-mut">{t('Mục đã xoá được giữ 30 ngày.')}</p>
       {!list.length && <Empty icon={<Trash2 />} title={t('Thùng rác trống')} />}
-      <ul className="grid gap-2">{list.slice(0, 200).map((x) => <li key={x.kind + x.id} className="card flex items-center gap-2 py-1 pl-4 pr-1"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name || t('(chưa đặt tên)')}</span><span className="text-xs text-mut">{t({ task: 'Việc', project: 'Dự án', habit: 'Thói quen', sheet: 'Bảng tính' }[x.kind])} · {t('xoá ngày {d}', { d: dmy(toDay(new Date(x.at!))) })}</span></span><button className="btn px-3! text-sm!" onClick={() => restore(x.kind, x.id)}><RotateCcw size={16} />{t('Khôi phục')}</button></li>)}</ul>
+      <ul className="grid gap-2">{list.slice(0, 200).map((x) => <li key={x.kind + x.id} className="card flex items-center gap-2 py-1 pl-4 pr-1"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name || t('(chưa đặt tên)')}</span><span className="text-xs text-mut">{t({ task: 'Việc', project: 'Dự án', habit: 'Thói quen', sheet: 'Tài liệu' }[x.kind])} · {t('xoá ngày {d}', { d: dmy(toDay(new Date(x.at!))) })}</span></span><button className="btn px-3! text-sm!" onClick={() => restore(x.kind, x.id)}><RotateCcw size={16} />{t('Khôi phục')}</button></li>)}</ul>
       {list.length > 0 && <button className="btn danger mt-4" onClick={() => { if (!sure) return setSure(true); purge(list.map(({ kind, id }) => ({ kind, id }))); setSure(false) }}>{sure ? t('Bấm lần nữa để xoá vĩnh viễn {n} mục', { n: list.length }) : t('Dọn sạch thùng rác')}</button>}
     </div>
   )
@@ -225,5 +232,5 @@ export function InstallSheet() {
   return <Modal title={t('Cài Embo Daily như ứng dụng')}>{ev && <button className="btn pri mb-4 w-full" onClick={async () => { await ev.prompt(); setEv(null) }}>{t('Cài ngay')}</button>}<dl className="grid gap-3">{rows.map(([a, b]) => <div key={a} className="card p-3"><dt className="font-bold">{a}</dt><dd className="text-sm text-mut">{t(b)}</dd></div>)}</dl></Modal>
 }
 export function PrivacySheet() {
-  return <Modal title={t('Quyền riêng tư')}><ul className="grid list-disc gap-2 pl-5 text-sm">{['Embo Daily lưu email đăng nhập, việc, dự án, thói quen, cài đặt và địa chỉ nhận thông báo của từng thiết bị. Chỉ dùng để đồng bộ và nhắc việc.', 'Dữ liệu nằm trên máy của bạn và trên máy chủ của Embo Daily. Tài khoản khác không đọc được.', 'Nội dung nhắc việc đi qua dịch vụ thông báo của Apple, Google, Microsoft hoặc Mozilla, đã mã hoá đầu cuối tới trình duyệt.', 'Mục Bảng tính chỉ lưu tên và link. Khi bạn thêm bằng Google, Embo Daily chỉ được phép với những tệp bạn tự chọn, không đọc nội dung và không lưu quyền truy cập đó.', 'Bản này không dùng AI và không gửi dữ liệu cho dịch vụ AI nào.', 'Xuất toàn bộ dữ liệu bất cứ lúc nào trong Cài đặt.', 'Xoá tài khoản sẽ xoá ngay mọi dữ liệu khỏi máy chủ.'].map((x) => <li key={x}>{t(x)}</li>)}</ul></Modal>
+  return <Modal title={t('Quyền riêng tư')}><ul className="grid list-disc gap-2 pl-5 text-sm">{['Embo Daily lưu email đăng nhập, việc, dự án, thói quen, cài đặt và địa chỉ nhận thông báo của từng thiết bị. Chỉ dùng để đồng bộ và nhắc việc.', 'Dữ liệu nằm trên máy của bạn và trên máy chủ của Embo Daily. Tài khoản khác không đọc được.', 'Nội dung nhắc việc đi qua dịch vụ thông báo của Apple, Google, Microsoft hoặc Mozilla, đã mã hoá đầu cuối tới trình duyệt.', 'Mục Tài liệu chỉ lưu tên và link của tệp Google. Tệp Excel, Word bạn mở để xem chỉ nằm trên máy đó. Khi bạn thêm bằng Google, Embo Daily chỉ được phép với những tệp bạn tự chọn, không đọc nội dung và không lưu quyền truy cập đó.', 'Bản này không dùng AI và không gửi dữ liệu cho dịch vụ AI nào.', 'Xuất toàn bộ dữ liệu bất cứ lúc nào trong Cài đặt.', 'Xoá tài khoản sẽ xoá ngay mọi dữ liệu khỏi máy chủ.'].map((x) => <li key={x}>{t(x)}</li>)}</ul></Modal>
 }

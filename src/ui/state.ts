@@ -16,9 +16,12 @@ export function atom<T>(init: T) {
 export type Sheet =
   | { type: 'quick'; preset?: { dueDate?: string; projectId?: string; status?: string; dueTime?: string } }
   | { type: 'palette' } | { type: 'plan' } | { type: 'reschedule'; ids: string[] } | { type: 'shortcuts' }
-  | { type: 'project'; id: string | null } | { type: 'habit'; id: string | null } | { type: 'sheet'; id: string | null } | { type: 'auth' } | { type: 'import' } | { type: 'install' } | { type: 'privacy' }
+  | { type: 'project'; id: string | null } | { type: 'habit'; id: string | null } | { type: 'sheet'; id: string | null } | { type: 'delete'; ids: string[] } | { type: 'auth' } | { type: 'import' } | { type: 'install' } | { type: 'privacy' }
 export const sheet = atom<Sheet | null>(null)
 export const picked = atom<ReadonlySet<string>>(new Set())
+/** Đang ở chế độ chọn nhiều: chạm vào việc là chọn */
+export const picking = atom(false)
+export const unpick = () => { picked.set(new Set()); picking.set(false) }
 export const dragging = atom<string[] | null>(null)
 export interface Toast { id: number; text: string; undo?: () => void; tone?: 'error'; label?: string }
 export const toast = atom<Toast | null>(null)
