@@ -36,7 +36,7 @@ function Side() {
       <button className="wide mb-2 min-h-11 rounded-full border border-line bg-card px-4 text-sm text-mut" onClick={() => sheet.set({ type: 'palette' })}><Search size={16} className="mr-2 inline" />{t('Tìm…')}<span className="float-right">⌘K</span></button>
       {nav('/', <CalendarCheck2 size={22} />, t('Hôm nay'), path === '/')}
       {nav('/plan', <CalendarDays size={22} />, t('Kế hoạch'), path === '/plan' && !q.get('project'))}
-      {nav('/inbox', <InboxIcon size={22} />, t('Hộp thư'), path === '/inbox', n)}
+      {nav('/inbox', <InboxIcon size={22} />, t('Chưa xếp ngày'), path === '/inbox', n)}
       {nav('/habits', <Flame size={22} />, t('Thói quen'), path === '/habits')}
       {nav('/projects', <Folder size={22} />, t('Dự án'), path === '/projects')}
       <div className="rail">{nav('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash'].includes(path))}</div>
@@ -60,7 +60,7 @@ function SideProject({ id, name, color, on }: { id: string; name: string; color:
 }
 function Tabs() {
   const { path } = useRoute(), n = useInbox().length
-  const tab = (to: string, icon: ReactNode, label: string, on: boolean, dot = false) => <button className="tab relative" aria-current={on ? 'page' : undefined} onClick={() => go(to)}>{icon}{label}{dot && <span className="absolute right-[calc(50%-18px)] top-1.5 size-2.5 rounded-full bg-rose"><span className="sr-only">{t('có việc trong Hộp thư')}</span></span>}</button>
+  const tab = (to: string, icon: ReactNode, label: string, on: boolean, dot = false) => <button className="tab relative" aria-current={on ? 'page' : undefined} onClick={() => go(to)}>{icon}{label}{dot && <span className="absolute right-[calc(50%-18px)] top-1.5 size-2.5 rounded-full bg-rose"><span className="sr-only">{t('có việc chưa xếp ngày')}</span></span>}</button>
   return (
     <nav className="tabs" aria-label={t('Điều hướng')}>
       {tab('/', <CalendarCheck2 size={22} />, t('Hôm nay'), path === '/')}
@@ -97,12 +97,12 @@ function Reschedule({ ids }: { ids: string[] }) {
     <Modal title={ids.length > 1 ? t('Dời {n} việc', { n: ids.length }) : t('Dời việc')}>
       <div className="grid grid-cols-2 gap-2">{opts.map(([l, d]) => <button key={l} className="btn justify-between!" onClick={() => { postpone(ids, d); done() }}>{t(l)}<span className="text-sm font-normal text-mut">{dm(d)}</span></button>)}</div>
       <label className="mt-3 grid gap-1 text-sm font-semibold">{t('Ngày khác')}<input type="date" className="field" min={day} onChange={(e) => { if (e.target.value && e.target.value >= day) { postpone(ids, e.target.value); done() } }} /></label>
-      <button className="btn mt-3 w-full" onClick={() => { editTasks(ids, { planDate: null, planTime: null }); moveTo(ids, null); done() }}>{t('Bỏ ngày, để vào Hộp thư')}</button>
+      <button className="btn mt-3 w-full" onClick={() => { editTasks(ids, { planDate: null, planTime: null }); moveTo(ids, null); done() }}>{t('Bỏ ngày')}</button>
     </Modal>
   )
 }
 
-export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D', 'Hôm nay, Kế hoạch, Hộp thư, Thói quen, Dự án'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
+export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
 
 function useKeys() {
   useEffect(() => {

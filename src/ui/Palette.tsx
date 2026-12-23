@@ -30,7 +30,7 @@ export function Palette() {
     }
     const cmd: [string, () => void][] = [
       ['Thêm việc mới', () => sheet.set({ type: 'quick' })], ['Lên kế hoạch hôm nay', () => sheet.set({ type: 'plan' })], ['Mở Hôm nay', () => go('/')], ['Mở Danh sách', () => go('/plan?view=list')], ['Mở Kanban', () => go('/plan?view=kanban')],
-      ['Mở Lịch tháng', () => go('/plan?view=month')], ['Mở Tuần', () => go('/plan?view=week')], ['Mở Hộp thư', () => go('/inbox')], ['Mở Thói quen', () => go('/habits')], ['Mở Dự án', () => go('/projects')], ['Tạo dự án', () => sheet.set({ type: 'project', id: null })], ['Tạo thói quen', () => sheet.set({ type: 'habit', id: null })],
+      ['Mở Lịch tháng', () => go('/plan?view=month')], ['Mở Tuần', () => go('/plan?view=week')], ['Mở Chưa xếp ngày', () => go('/inbox')], ['Mở Thói quen', () => go('/habits')], ['Mở Dự án', () => go('/projects')], ['Tạo dự án', () => sheet.set({ type: 'project', id: null })], ['Tạo thói quen', () => sheet.set({ type: 'habit', id: null })],
       ['Mở Thùng rác', () => go('/trash')], ['Mở Cài đặt', () => go('/settings')], ['Nhập dữ liệu', () => sheet.set({ type: 'import' })], ['Đổi sáng / tối', () => saveSettings({ theme: document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark' })], ['Đồng bộ ngay', () => { syncNow() }], ['Xem phím tắt', () => sheet.set({ type: 'shortcuts' })],
     ]
     cmd.filter(([l]) => hit(fold(t(l)))).slice(0, words.length ? 5 : 9).forEach(([l, run]) => out.push({ key: l, icon: <CornerDownLeft size={18} />, text: t(l), sub: t('Lệnh'), run }))

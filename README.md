@@ -1,6 +1,6 @@
 # Embo Daily
 
-Ứng dụng web cài được (PWA) trả lời câu "hôm nay làm gì, việc nào trước, lúc mấy giờ" trên iPhone, iPad và laptop. Đây là giai đoạn MVP: Hôm nay, Kế hoạch (danh sách, Kanban, lịch tháng, tuần), Hộp thư, ghi nhanh bằng một câu tiếng Việt, Dự án, Thói quen, nhắc việc, tài khoản và đồng bộ, nhập từ Google Sheet, sao lưu.
+Ứng dụng web cài được (PWA) trả lời câu "hôm nay làm gì, việc nào trước, lúc mấy giờ" trên iPhone, iPad và laptop. Đây là giai đoạn MVP: Hôm nay, Kế hoạch (danh sách, Kanban, lịch tháng, tuần), Chưa xếp ngày, ghi nhanh bằng một câu tiếng Việt, Dự án, Thói quen, nhắc việc, tài khoản và đồng bộ, nhập từ Google Sheet, sao lưu.
 
 React + TypeScript + Vite, IndexedDB trên máy, Supabase (Postgres, Auth, Realtime, Edge Functions) trên máy chủ.
 

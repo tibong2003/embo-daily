@@ -158,7 +158,7 @@ export function addTask(patch: Partial<Task>, projectName?: string | null) {
     else { const c = newProject({ name: projectName }); ch.push(c); projectId = c.id }
   }
   ch.push({ kind: 'task', id, patch: { ...taskDefaults(), ...patch, projectId } })
-  const where = patch.dueDate ? t('Đã thêm, hạn {d}', { d: dm(patch.dueDate) }) : patch.planDate ? t('Đã thêm vào Kế hoạch hôm nay') : t('Đã thêm vào Hộp thư')
+  const where = patch.dueDate ? t('Đã thêm, hạn {d}', { d: dm(patch.dueDate) }) : patch.planDate ? t('Đã thêm vào Kế hoạch hôm nay') : t('Đã thêm vào mục Chưa xếp ngày')
   run(ch, where)
   return id
 }
