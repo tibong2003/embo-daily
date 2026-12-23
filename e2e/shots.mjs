@@ -11,7 +11,7 @@ const one = async (name) => {
   p.on('pageerror', (e) => out.push([false, 'pageerror ' + e.message]))
   p.on('console', (m) => m.type() === 'error' && out.push([false, 'console ' + m.text()]))
   await p.goto(base); await p.getByText('Xem thử với dữ liệu mẫu').click(); await p.waitForTimeout(300)
-  const pages = { homnay: '/', danhsach: '/plan?view=list', kanban: '/plan?view=kanban', tuan: '/plan?view=week', thang: '/plan?view=month', hopthu: '/inbox', thoiquen: '/habits', duan: '/projects', them: '/more', caidat: '/settings', rac: '/trash' }
+  const pages = { homnay: '/', danhsach: '/plan?view=list', kanban: '/plan?view=kanban', tuan: '/plan?view=week', thang: '/plan?view=month', hopthu: '/inbox', thoiquen: '/habits', duan: '/projects', them: '/more', caidat: '/settings', rac: '/trash', tailieu: '/sheets', thuvien: '/library', ytuong: '/ideas', muctieu: '/goals', review: '/review', reviewghi: '/review?step=2', thongke: '/stats' }
   const check = async (n) => {
     await p.waitForTimeout(150); await p.screenshot({ path: `e2e/shots/${name}-${n}.png` })
     const r = await p.evaluate(() => {
@@ -32,10 +32,12 @@ const one = async (name) => {
   await nav('/'); await p.getByText('Viết caption 3 post tuần này').first().click(); await check('chitiet')
   await nav('/'); await p.getByRole('button', { name: 'Thêm việc', exact: true }).first().click()
   await p.locator('dialog textarea').fill('Gửi brief chụp ảnh thứ 6 9h #coffee !cao nhắc trước 1 ngày'); await check('ghinhanh')
-  if (name === 'iphone' || name === 'laptop') { await p.keyboard.press('Escape'); await p.evaluate(() => (document.documentElement.dataset.theme = 'dark')); await check('toi') }
+  if (name === 'iphone' || name === 'laptop') { await p.keyboard.press('Escape'); await p.evaluate(() => (document.documentElement.dataset.theme = 'dark')); await check('toi'); for (const n of ['danhsach', 'tuan', 'caidat', 'thuvien', 'ytuong', 'muctieu', 'review', 'thongke']) { await nav(pages[n]); await check('toi-' + n) } }
   await c.close()
   return [name, out]
 }
+// Hai máy một lúc, để số đo không bị nhiễu vì quá tải
+async function some(l, k, f) { const out = [], q = [...l.entries()]; await Promise.all(Array.from({ length: k }, async () => { for (let x; (x = q.shift()); ) out[x[0]] = await f(x[1]) })); return out }
 const list = process.argv[2] ? [process.argv[2]] : Object.keys(D)
-for (const [n, out] of await Promise.all(list.map(one))) { console.log(n); if (!out.length) ok(true, 'mọi màn hình sạch'); [...new Map(out.map((o) => [o[1], o])).values()].forEach((o) => ok(...o)) }
+for (const [n, out] of await some(list, 2, one)) { console.log(n); if (!out.length) ok(true, 'mọi màn hình sạch'); [...new Map(out.map((o) => [o[1], o])).values()].forEach((o) => ok(...o)) }
 await b.close(); done()
