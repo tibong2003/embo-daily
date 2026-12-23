@@ -7,6 +7,7 @@ import { isMet, isSkip, logId, scheduled, streaks, weekCount, type LogMap } from
 import { t } from '../lib/i18n'
 import { Empty, Modal, Seg } from './bits'
 import { DayPick, DAYNAMES } from './Detail'
+import { GoalPick } from './Goals'
 import { sheet } from './state'
 import { useLogs } from './Today'
 
@@ -59,7 +60,7 @@ export function HabitSheet({ id }: { id: string | null }) {
   const old = useLive('habit').find((h) => h.id === id)
   const [f, setF] = useState<Partial<Habit>>(old ?? { name: '', icon: '💧', freq: { type: 'daily' }, target: 1, unit: '', remindTime: null })
   const freq = f.freq!, set = (p: Partial<Habit>) => setF((x) => ({ ...x, ...p }))
-  const save = () => { const { name, icon, target, unit, remindTime } = f; if (!name?.trim()) return; saveHabit(id, { name: name.trim(), icon, freq, target: Math.max(1, target || 1), unit, remindTime }); sheet.set(null) }
+  const save = () => { const { name, icon, target, unit, remindTime, goalId } = f; if (!name?.trim()) return; saveHabit(id, { name: name.trim(), icon, freq, target: Math.max(1, target || 1), unit, remindTime, goalId }); sheet.set(null) }
   return (
     <Modal title={id ? t('Sửa thói quen') : t('Thói quen mới')} focus="input">
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); save() }}>
@@ -70,6 +71,7 @@ export function HabitSheet({ id }: { id: string | null }) {
         {freq.type === 'days' && <DayPick days={freq.days} set={(days) => days.length && set({ freq: { type: 'days', days } })} />}
         <div className="grid grid-cols-2 gap-3"><label className="grid gap-1 text-sm font-semibold">{t('Số lượng mỗi ngày')}<input type="number" min={1} max={999} inputMode="numeric" className="field" value={f.target || ''} onChange={(e) => set({ target: +e.target.value })} /></label><label className="grid gap-1 text-sm font-semibold">{t('Đơn vị')}<input className="field" maxLength={20} value={f.unit} onChange={(e) => set({ unit: e.target.value })} placeholder={t('cốc')} /></label></div>
         <label className="grid gap-1 text-sm font-semibold">{t('Giờ nhắc (không bắt buộc)')}<input type="time" className="field" value={f.remindTime ?? ''} onChange={(e) => set({ remindTime: e.target.value || null })} /></label>
+        <GoalPick value={f.goalId} set={(goalId) => set({ goalId })} />
         <div className="flex gap-3">{id && <button type="button" className="btn danger" onClick={() => { remove('habit', id); sheet.set(null) }}>{t('Xoá')}</button>}<button className="btn pri flex-1">{t('Lưu')}</button></div>
       </form>
     </Modal>

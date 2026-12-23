@@ -1,4 +1,5 @@
 import { PREVIEW } from '../lib/storage'
+import type { MediaType } from '../data/types'
 import { useMemo, useSyncExternalStore } from 'react'
 
 /** Kho trạng thái giao diện rất nhỏ, dùng chung ngoài React */
@@ -16,7 +17,7 @@ export function atom<T>(init: T) {
 export type Sheet =
   | { type: 'quick'; preset?: { dueDate?: string; projectId?: string; status?: string; dueTime?: string } }
   | { type: 'palette' } | { type: 'plan' } | { type: 'reschedule'; ids: string[] } | { type: 'shortcuts' }
-  | { type: 'project'; id: string | null } | { type: 'habit'; id: string | null } | { type: 'sheet'; id: string | null } | { type: 'delete'; ids: string[] } | { type: 'auth' } | { type: 'import' } | { type: 'install' } | { type: 'privacy' }
+  | { type: 'project'; id: string | null } | { type: 'habit'; id: string | null } | { type: 'sheet'; id: string | null } | { type: 'media'; id: string | null; preset?: MediaType } | { type: 'idea'; id: string | null } | { type: 'goal'; id: string | null; year?: number } | { type: 'nav' } | { type: 'delete'; ids: string[] } | { type: 'auth' } | { type: 'import' } | { type: 'install' } | { type: 'privacy' }
 export const sheet = atom<Sheet | null>(null)
 export const picked = atom<ReadonlySet<string>>(new Set())
 /** Đang ở chế độ chọn nhiều: chạm vào việc là chọn */

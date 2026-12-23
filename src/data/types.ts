@@ -42,6 +42,7 @@ export interface Project {
   icon: string
   client: string
   goal: string
+  goalId?: string | null
   note: string
   dueDate: string | null
   statuses: Status[] | null
@@ -58,12 +59,28 @@ export interface Habit {
   target: number
   unit: string
   remindTime: string | null
+  goalId?: string | null
   createdAt: string
   deletedAt: string | null
 }
 export interface HabitLog { id: string; habitId: string; date: string; count: number; skip: boolean; deletedAt: string | null }
 /** Link trong mục "Tài liệu" (Google Sheets, Docs, …): chỉ lưu tên và link, không lưu nội dung */
 export interface SheetDoc { id: string; name: string; url: string; projectId: string | null; pinned: boolean; openedAt: string | null; createdAt: string; deletedAt: string | null }
+export type MediaType = 'book' | 'movie' | 'series' | 'podcast'
+export type MediaState = 'want' | 'doing' | 'done'
+export interface Media {
+  id: string; type: MediaType; title: string; creator: string; state: MediaState
+  /** Trang với sách, tập với series và podcast */
+  progress: number; total: number | null
+  rating: number | null; note: string; quotes: { id: string; t: string }[]
+  /** Link https tới ảnh bìa, hoặc mã ảnh trong bảng images */
+  cover: string | null
+  year: string; link: string; goalId: string | null; finishedAt: string | null; createdAt: string; deletedAt: string | null
+}
+export interface Idea { id: string; text: string; image: string | null; labels: string[]; color: string; pinned: boolean; done: { kind: 'task' | 'project'; id: string } | null; createdAt: string; deletedAt: string | null }
+export interface Goal { id: string; title: string; why: string; year: number; image: string | null; color: string; percent: number; doneAt: string | null; createdAt: string; deletedAt: string | null }
+/** Mã là ngày thứ Hai của tuần, nên hai máy viết cùng tuần sẽ gộp lại */
+export interface Review { id: string; good: string; hard: string; learn: string; top: { id: string; t: string; task: string | null }[]; stats: { done: number; all: number; onTime: number | null; habits: number | null } | null; summary: string; finishedAt: string | null; createdAt: string; deletedAt: string | null }
 export interface Settings {
   id: 'settings'
   name: string
@@ -74,10 +91,12 @@ export interface Settings {
   evening: string | null
   defaultRemind: number | null
   tz: string
+  /** Các mục trên thanh điều hướng, theo thứ tự. null: mặc định */
+  nav: string[] | null
 }
-export interface Kinds { task: Task; project: Project; habit: Habit; log: HabitLog; sheet: SheetDoc; settings: Settings }
+export interface Kinds { task: Task; project: Project; habit: Habit; log: HabitLog; sheet: SheetDoc; media: Media; idea: Idea; goal: Goal; review: Review; settings: Settings }
 export type Kind = keyof Kinds
-export const KINDS: Kind[] = ['task', 'project', 'habit', 'log', 'sheet', 'settings']
+export const KINDS: Kind[] = ['task', 'project', 'habit', 'log', 'sheet', 'media', 'idea', 'goal', 'review', 'settings']
 
 export const DEFAULT_STATUSES: Status[] = [
   { id: 'todo', name: 'Chưa làm', kind: 'todo' },
@@ -95,5 +114,10 @@ export const taskDefaults = (): Omit<Task, 'id'> => ({
 })
 export const settingsDefaults = (): Settings => ({
   id: 'settings', name: '', lang: 'vi', theme: 'auto', capacity: 360, morning: '07:30', evening: '21:00',
-  defaultRemind: 30, tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  defaultRemind: 30, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, nav: null,
 })
+
+export const mediaDefaults = (): Omit<Media, 'id'> => ({ type: 'book', title: '', creator: '', state: 'want', progress: 0, total: null, rating: null, note: '', quotes: [], cover: null, year: '', link: '', goalId: null, finishedAt: null, createdAt: new Date().toISOString(), deletedAt: null })
+export const ideaDefaults = (): Omit<Idea, 'id'> => ({ text: '', image: null, labels: [], color: 'yellow', pinned: false, done: null, createdAt: new Date().toISOString(), deletedAt: null })
+export const goalDefaults = (): Omit<Goal, 'id'> => ({ title: '', why: '', year: new Date().getFullYear(), image: null, color: 'mint', percent: 0, doneAt: null, createdAt: new Date().toISOString(), deletedAt: null })
+export const reviewDefaults = (): Omit<Review, 'id'> => ({ good: '', hard: '', learn: '', top: [], stats: null, summary: '', finishedAt: null, createdAt: new Date().toISOString(), deletedAt: null })

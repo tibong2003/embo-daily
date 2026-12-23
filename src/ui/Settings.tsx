@@ -1,10 +1,12 @@
-import { Bell, CheckCircle2, ChevronRight, Cloud, CloudOff, Download, FileUp, Folder, Inbox, Keyboard, RotateCcw, Search, Settings2, Shield, Smartphone, Files, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Bell, CheckCircle2, ChevronRight, Cloud, CloudOff, Download, FileUp, Keyboard, RotateCcw, Search, Settings2, Shield, SlidersHorizontal, Smartphone, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { findProject, newProject, purge, restore, saveSettings, useAll, useSettings } from '../data/actions'
+import { findProject, newProject, purge, restore, saveSettings, TRASHABLE, useAll, useSettings } from '../data/actions'
+import { putImage } from '../data/files'
+import { isImageData, loadImage, sendImages } from '../data/images'
 import { disablePush, enablePush, isInstalled, isIOS, pushState } from '../data/push'
 import { deleteAccount, hasServer, providers, session, signedIn, signOut, store, supabase, syncNow } from '../data/session'
 import type { Change } from '../data/store'
-import { KINDS, taskDefaults, type Kind, type Settings as Cfg, type Task } from '../data/types'
+import { goalDefaults, ideaDefaults, KINDS, mediaDefaults, reviewDefaults, taskDefaults, type Kind, type Settings as Cfg, type Task } from '../data/types'
 import { FIELDS, guessMapping, parseCsv, readDate, readPriority, readStatus, readTime, tidyTable, toCsv, unguard, type Field } from '../lib/csv'
 import { dmy, isDay, today, toDay } from '../lib/dates'
 import { t } from '../lib/i18n'
@@ -13,11 +15,12 @@ import { statusOf } from '../lib/tasks'
 import { fold } from '../lib/text'
 import { Empty, Modal, PRIO, Seg } from './bits'
 import { REMINDS } from './Detail'
+import { MODULES, NAV, navOf } from './modules'
 import { useInbox } from './Plan'
 import { go, say, sheet } from './state'
 
 const Box = ({ title, children }: { title: string; children: ReactNode }) => <section className="card mb-4 p-4"><h2 className="mb-3 text-lg font-bold">{title}</h2><div className="grid gap-3">{children}</div></section>
-const Item = ({ icon, label, onClick, right }: { icon: ReactNode; label: string; onClick: () => void; right?: ReactNode }) => <button className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 font-semibold last:border-0" onClick={onClick}><span className="text-leaf">{icon}</span><span className="flex-1">{label}</span>{right}<ChevronRight size={18} className="text-mut" /></button>
+const Item = ({ icon, label, onClick, right, hint }: { icon: ReactNode; label: string; onClick: () => void; right?: ReactNode; hint?: string }) => <button className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 font-semibold last:border-0" onClick={onClick}><span className="text-leaf">{icon}</span><span className="min-w-0 flex-1">{label}{hint && <span className="block text-sm font-normal text-mut">{hint}</span>}</span>{right}<ChevronRight size={18} className="text-mut" /></button>
 
 export function SyncBadge() {
   const s = session.use()!
@@ -26,13 +29,14 @@ export function SyncBadge() {
 }
 
 export function More() {
-  const n = useInbox().length
+  const n = useInbox().length, nav = navOf(useSettings()), first = nav.slice(0, 3), rest = [...nav, ...MODULES.filter((m) => !nav.includes(m))]
   return (
     <div className="mx-auto max-w-xl"><h1 className="mb-1 text-2xl font-extrabold">{t('Thêm')}</h1><div className="mb-4 text-mut"><SyncBadge /></div>
       <div className="card overflow-hidden">
-        <Item icon={<Inbox />} label={t('Chưa xếp ngày')} right={n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go('/inbox')} />
-        <Item icon={<Folder />} label={t('Dự án')} onClick={() => go('/projects')} />
-        <Item icon={<Files />} label={t('Tài liệu')} onClick={() => go('/sheets')} />
+        {rest.filter((m) => !first.includes(m)).map((m) => <Item key={m.id} icon={m.icon} label={t(m.label)} hint={t(m.hint)} right={m.id === 'inbox' && n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go(m.path)} />)}
+        <Item icon={<SlidersHorizontal />} label={t('Sắp xếp thanh điều hướng')} onClick={() => sheet.set({ type: 'nav' })} />
+      </div>
+      <div className="card mt-4 overflow-hidden">
         <Item icon={<Search />} label={t('Tìm kiếm')} onClick={() => sheet.set({ type: 'palette' })} />
         <Item icon={<Trash2 />} label={t('Thùng rác')} onClick={() => go('/trash')} />
         <Item icon={<Keyboard />} label={t('Phím tắt')} onClick={() => sheet.set({ type: 'shortcuts' })} />
@@ -68,6 +72,7 @@ export function Settings() {
       <Box title={t('Cá nhân')}>
         <label className={L}>{t('Tên gọi')}<input className="field" maxLength={40} value={cfg.name} onChange={(e) => set({ name: e.target.value })} placeholder={t('Embo Daily nên gọi bạn là gì?')} /></label>
         <label className={L}>{t('Quỹ giờ làm mỗi ngày')}<select className="field" value={cfg.capacity} onChange={(e) => set({ capacity: +e.target.value })}>{[2, 3, 4, 5, 6, 7, 8, 10, 12].map((h) => <option key={h} value={h * 60}>{t('{n} giờ', { n: h })}</option>)}</select></label>
+        <button className="btn" onClick={() => sheet.set({ type: 'nav' })}><SlidersHorizontal size={18} />{t('Sắp xếp thanh điều hướng')}</button>
         <Seg label={t('Giao diện')} value={cfg.theme} set={(theme) => set({ theme })} opts={[['auto', t('Theo máy')], ['light', t('Sáng')], ['dark', t('Tối')]]} />
         <Seg label={t('Ngôn ngữ')} value={cfg.lang} set={(lang) => set({ lang })} opts={[['vi', 'Tiếng Việt'], ['en', 'English']]} />
       </Box>
@@ -89,7 +94,12 @@ function save(name: string, type: string, body: string) {
   a.href = u; a.download = name; document.body.append(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(u), 60000)
 }
-const exportJson = () => save(`embo-daily-${today()}.json`, 'application/json', JSON.stringify({ app: 'embo-daily', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries(KINDS.map((k) => [k, store().all(k)])) }, null, 1))
+/** Ảnh nằm ngoài bản ghi nên gom riêng, để bản sao lưu là đủ */
+async function exportJson() {
+  const ids = [...store().all('idea').map((x) => x.image), ...store().all('goal').map((x) => x.image), ...store().all('media').map((x) => x.cover)].filter((x): x is string => !!x && !x.startsWith('https:'))
+  const images = Object.fromEntries((await Promise.all([...new Set(ids)].map(async (id) => [id, await loadImage(id).catch(() => null)] as const))).filter(([, u]) => u))
+  save(`embo-daily-${today()}.json`, 'application/json', JSON.stringify({ app: 'embo-daily', version: 1, exportedAt: new Date().toISOString(), data: Object.fromEntries(KINDS.map((k) => [k, store().all(k)])), images }, null, 1))
+}
 const exportCsv = () => save(`embo-daily-${today()}.csv`, 'text/csv', toCsv([FIELDS.map((f) => f[1]), ...store().all('task').filter((x) => !x.deletedAt).map((x) => {
   const p = store().get('project', x.projectId)
   return FIELDS.map(([f]) => f === 'project' ? p?.name ?? '' : f === 'status' ? statusOf(x, p).name : f === 'priority' ? (x.priority ? PRIO[x.priority] : '') : f === 'labels' ? x.labels.join(' ') : f === 'startDate' || f === 'dueDate' ? (x[f] ? dmy(x[f]!) : '') : x[f])
@@ -121,12 +131,14 @@ export function ImportSheet() {
       say(e === 'old' ? t('Tệp này là Excel đời cũ (.xls) hoặc có mật khẩu. Hãy mở bằng Excel, lưu lại dạng .xlsx không mật khẩu rồi thử lại.') : e === 'big' ? t('Tệp quá lớn. Hãy tách bớt rồi nhập từng phần.') : t('Không đọc được tệp Excel này. Hãy mở nó, sao chép bảng rồi dán vào ô bên dưới.'), undefined, 'error')
     }
   }
-  const importJson = (s: string) => {
+  const importJson = async (s: string) => {
     try {
       const j = JSON.parse(s)
       if (!['embo-daily', 'nhip'].includes(j.app) || typeof j.data !== 'object') throw 0
-      const ch = KINDS.flatMap((kind) => (Array.isArray(j.data[kind]) ? j.data[kind] : []).filter((r: any) => r && typeof r.id === 'string' && r.id.length <= 120 && checkRec(kind, r)).map((r: any) => ({ kind, id: r.id, patch: kind === 'task' ? { ...taskDefaults(), ...r } : r }) as Change))
+      const ch = KINDS.flatMap((kind) => (Array.isArray(j.data[kind]) ? j.data[kind] : []).filter((r: any) => r && typeof r.id === 'string' && r.id.length <= 120 && checkRec(kind, r)).map((r: any) => ({ kind, id: r.id, patch: { ...DEFAULTS[kind]?.(), ...r } }) as Change))
+      for (const [id, url] of Object.entries(j.images ?? {})) if (/^[0-9a-f-]{36}$/.test(id) && isImageData(url)) await putImage(store().name, id, url, 1)
       const snap = store().mutate(ch)
+      sendImages()
       sheet.set(null)
       say(t('Đã nhập {n} mục', { n: ch.length }), () => { store().revert(snap) })
     } catch { say(t('Tệp này không phải bản sao lưu của Embo Daily.'), undefined, 'error') }
@@ -172,6 +184,7 @@ export function ImportSheet() {
     </Modal>
   )
 }
+const DEFAULTS: Partial<Record<Kind, () => object>> = { task: taskDefaults, media: mediaDefaults, idea: ideaDefaults, goal: goalDefaults, review: reviewDefaults }
 /** Tệp nhập từ ngoài: chỉ nhận bản ghi đúng hình dạng để không làm hỏng màn hình */
 function checkRec(kind: Kind, r: any) {
   const str = (...k: string[]) => k.every((x) => r[x] == null || typeof r[x] === 'string'), arr = (...k: string[]) => k.every((x) => r[x] == null || Array.isArray(r[x])), day = (...k: string[]) => k.every((x) => r[x] == null || isDay(r[x]))
@@ -179,20 +192,40 @@ function checkRec(kind: Kind, r: any) {
   if (kind === 'project') return typeof r.name === 'string' && str('client', 'goal', 'note', 'icon', 'color') && arr('statuses') && day('dueDate')
   if (kind === 'habit') return typeof r.name === 'string' && typeof r.target === 'number' && ['daily', 'weekly', 'days'].includes(r.freq?.type) && (r.freq.type !== 'days' || Array.isArray(r.freq.days))
   if (kind === 'sheet') return typeof r.name === 'string' && isWeb(r.url) && str('projectId', 'openedAt', 'createdAt', 'deletedAt') && typeof r.createdAt === 'string'
+  const list = (k: string, f: (x: any) => boolean) => r[k] == null || (Array.isArray(r[k]) && r[k].every(f)), text = (x: any) => typeof x === 'string', pic = (x: any) => x == null || (text(x) && (/^https:\/\//.test(x) || /^[0-9a-f-]{36}$/.test(x))), n = (...k: string[]) => k.every((x) => r[x] == null || (typeof r[x] === 'number' && r[x] >= 0))
+  if (kind === 'media') return text(r.title) && ['book', 'movie', 'series', 'podcast'].includes(r.type) && ['want', 'doing', 'done'].includes(r.state ?? 'want') && str('creator', 'note', 'year', 'link', 'goalId', 'createdAt', 'deletedAt', 'finishedAt') && n('progress', 'total', 'rating') && pic(r.cover) && list('quotes', (x) => text(x?.t) && text(x.id))
+  if (kind === 'idea') return text(r.text) && str('color', 'createdAt', 'deletedAt') && pic(r.image) && list('labels', text) && (r.done == null || (['task', 'project'].includes(r.done.kind) && text(r.done.id)))
+  if (kind === 'goal') return text(r.title) && typeof r.year === 'number' && str('why', 'color', 'doneAt', 'createdAt', 'deletedAt') && pic(r.image) && n('percent')
+  if (kind === 'review') return isDay(r.id) && str('good', 'hard', 'learn', 'summary', 'finishedAt', 'createdAt', 'deletedAt') && list('top', (x) => text(x?.t) && text(x.id)) && (r.stats == null || typeof r.stats === 'object')
   if (kind === 'log') return typeof r.habitId === 'string' && isDay(r.date) && typeof r.count === 'number'
-  return r.id === 'settings' && str('name', 'morning', 'evening')
+  return r.id === 'settings' && str('name', 'morning', 'evening') && list('nav', text)
 }
 
 export function Trash() {
-  const tasks = useAll('task'), projects = useAll('project'), habits = useAll('habit'), sheets = useAll('sheet')
-  const list = useMemo(() => [...tasks.map((x) => ({ kind: 'task' as const, id: x.id, name: x.title, at: x.deletedAt })), ...projects.map((x) => ({ kind: 'project' as const, id: x.id, name: x.name, at: x.deletedAt })), ...habits.map((x) => ({ kind: 'habit' as const, id: x.id, name: x.name, at: x.deletedAt })), ...sheets.map((x) => ({ kind: 'sheet' as const, id: x.id, name: x.name, at: x.deletedAt }))].filter((x) => x.at).sort((a, b) => (a.at! < b.at! ? 1 : -1)), [tasks, projects, habits, sheets])
+  const tasks = useAll('task'), projects = useAll('project'), habits = useAll('habit'), sheets = useAll('sheet'), media = useAll('media'), ideas = useAll('idea'), goals = useAll('goal')
+  const list = useMemo(() => TRASHABLE.flatMap((kind) => (store().all(kind) as { id: string; deletedAt: string | null; title?: string; name?: string; text?: string }[]).filter((x) => x.deletedAt).map((x) => ({ kind, id: x.id, name: x.title ?? x.name ?? x.text?.split('\n')[0] ?? '', at: x.deletedAt! }))).sort((a, b) => (a.at < b.at ? 1 : -1)), [tasks, projects, habits, sheets, media, ideas, goals])
   const [sure, setSure] = useState(false)
   return (
     <div className="mx-auto max-w-2xl"><h1 className="text-2xl font-extrabold">{t('Thùng rác')}</h1><p className="mb-4 text-sm text-mut">{t('Mục đã xoá được giữ 30 ngày.')}</p>
       {!list.length && <Empty icon={<Trash2 />} title={t('Thùng rác trống')} />}
-      <ul className="grid gap-2">{list.slice(0, 200).map((x) => <li key={x.kind + x.id} className="card flex items-center gap-2 py-1 pl-4 pr-1"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name || t('(chưa đặt tên)')}</span><span className="text-xs text-mut">{t({ task: 'Việc', project: 'Dự án', habit: 'Thói quen', sheet: 'Tài liệu' }[x.kind])} · {t('xoá ngày {d}', { d: dmy(toDay(new Date(x.at!))) })}</span></span><button className="btn px-3! text-sm!" onClick={() => restore(x.kind, x.id)}><RotateCcw size={16} />{t('Khôi phục')}</button></li>)}</ul>
+      <ul className="grid gap-2">{list.slice(0, 200).map((x) => <li key={x.kind + x.id} className="card flex items-center gap-2 py-1 pl-4 pr-1"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name || t('(chưa đặt tên)')}</span><span className="text-xs text-mut">{t({ task: 'Việc', project: 'Dự án', habit: 'Thói quen', sheet: 'Tài liệu', media: 'Thư viện', idea: 'Ý tưởng', goal: 'Mục tiêu' }[x.kind])} · {t('xoá ngày {d}', { d: dmy(toDay(new Date(x.at))) })}</span></span><button className="btn px-3! text-sm!" onClick={() => restore(x.kind, x.id)}><RotateCcw size={16} />{t('Khôi phục')}</button></li>)}</ul>
       {list.length > 0 && <button className="btn danger mt-4" onClick={() => { if (!sure) return setSure(true); purge(list.map(({ kind, id }) => ({ kind, id }))); setSure(false) }}>{sure ? t('Bấm lần nữa để xoá vĩnh viễn {n} mục', { n: list.length }) : t('Dọn sạch thùng rác')}</button>}
     </div>
+  )
+}
+
+/** Chọn mục nào nằm trên thanh và thứ tự của chúng */
+export function NavSheet() {
+  const nav = navOf(useSettings()), off = MODULES.filter((m) => !nav.includes(m)), save2 = (ids: string[]) => saveSettings({ nav: ids }), ids = nav.map((m) => m.id)
+  const move = (i: number, d: number) => { const a = [...ids]; [a[i], a[i + d]] = [a[i + d], a[i]]; save2(a) }
+  return (
+    <Modal title={t('Sắp xếp thanh điều hướng')}>
+      <p className="mb-3 text-sm text-mut">{t('Điện thoại hiện 3 mục đầu, iPad và laptop hiện tất cả. Mục đã tắt vẫn nằm trong Mục khác.')}</p>
+      <ul className="grid gap-1">{[...nav, ...off].map((m) => { const i = nav.indexOf(m), on = i >= 0; return (
+        <li key={m.id} className="flex items-center rounded-xl bg-soft pl-3"><label className="flex min-h-12 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" className="size-6 flex-none accent-brand" checked={on} disabled={m.id === 'today'} onChange={(e) => save2(e.target.checked ? [...ids, m.id] : ids.filter((x) => x !== m.id))} /><span className="text-leaf">{m.icon}</span><span className="truncate">{t(m.label)}</span></label>
+          {on && <><button className="icon" aria-label={t('Đưa lên') + ': ' + t(m.label)} disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={18} /></button><button className="icon" aria-label={t('Đưa xuống') + ': ' + t(m.label)} disabled={i === nav.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button></>}</li>) })}</ul>
+      <div className="mt-4 flex gap-3"><button className="btn" onClick={() => save2(NAV)}>{t('Về mặc định')}</button><button className="btn pri flex-1" onClick={() => sheet.set(null)}>{t('Xong')}</button></div>
+    </Modal>
   )
 }
 
@@ -232,5 +265,5 @@ export function InstallSheet() {
   return <Modal title={t('Cài Embo Daily như ứng dụng')}>{ev && <button className="btn pri mb-4 w-full" onClick={async () => { await ev.prompt(); setEv(null) }}>{t('Cài ngay')}</button>}<dl className="grid gap-3">{rows.map(([a, b]) => <div key={a} className="card p-3"><dt className="font-bold">{a}</dt><dd className="text-sm text-mut">{t(b)}</dd></div>)}</dl></Modal>
 }
 export function PrivacySheet() {
-  return <Modal title={t('Quyền riêng tư')}><ul className="grid list-disc gap-2 pl-5 text-sm">{['Embo Daily lưu email đăng nhập, việc, dự án, thói quen, cài đặt và địa chỉ nhận thông báo của từng thiết bị. Chỉ dùng để đồng bộ và nhắc việc.', 'Dữ liệu nằm trên máy của bạn và trên máy chủ của Embo Daily. Tài khoản khác không đọc được.', 'Nội dung nhắc việc đi qua dịch vụ thông báo của Apple, Google, Microsoft hoặc Mozilla, đã mã hoá đầu cuối tới trình duyệt.', 'Mục Tài liệu chỉ lưu tên và link của tệp Google. Tệp Excel, Word bạn mở để xem chỉ nằm trên máy đó. Khi bạn thêm bằng Google, Embo Daily chỉ được phép với những tệp bạn tự chọn, không đọc nội dung và không lưu quyền truy cập đó.', 'Bản này không dùng AI và không gửi dữ liệu cho dịch vụ AI nào.', 'Xuất toàn bộ dữ liệu bất cứ lúc nào trong Cài đặt.', 'Xoá tài khoản sẽ xoá ngay mọi dữ liệu khỏi máy chủ.'].map((x) => <li key={x}>{t(x)}</li>)}</ul></Modal>
+  return <Modal title={t('Quyền riêng tư')}><ul className="grid list-disc gap-2 pl-5 text-sm">{['Embo Daily lưu email đăng nhập, việc, dự án, thói quen, ý tưởng, mục tiêu, thư viện, ảnh bạn thêm, cài đặt và địa chỉ nhận thông báo của từng thiết bị. Chỉ dùng để đồng bộ và nhắc việc.', 'Dữ liệu nằm trên máy của bạn và trên máy chủ của Embo Daily. Tài khoản khác không đọc được.', 'Nội dung nhắc việc đi qua dịch vụ thông báo của Apple, Google, Microsoft hoặc Mozilla, đã mã hoá đầu cuối tới trình duyệt.', 'Mục Tài liệu chỉ lưu tên và link của tệp Google. Tệp Excel, Word bạn mở để xem chỉ nằm trên máy đó. Khi bạn thêm bằng Google, Embo Daily chỉ được phép với những tệp bạn tự chọn, không đọc nội dung và không lưu quyền truy cập đó.', 'Bản này không dùng AI và không gửi dữ liệu cho dịch vụ AI nào.', 'Khi bạn bấm Tự điền bìa trong Thư viện, tên sách hoặc phim được gửi tới Open Library, Wikipedia, TVmaze hoặc Apple Podcasts để tra cứu. Ảnh bìa được tải từ các trang đó.', 'Xuất toàn bộ dữ liệu bất cứ lúc nào trong Cài đặt.', 'Xoá tài khoản sẽ xoá ngay mọi dữ liệu khỏi máy chủ.'].map((x) => <li key={x}>{t(x)}</li>)}</ul></Modal>
 }

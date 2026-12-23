@@ -1,7 +1,7 @@
 import { ls } from '../lib/storage'
 import { DndContext, DragOverlay, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from '@dnd-kit/core'
-import { CalendarCheck2, CalendarDays, Check, CheckCheck, Ellipsis, Files, Flame, Folder, Inbox as InboxIcon, Plus, Search, Settings2, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { CalendarDays, Check, CheckCheck, Ellipsis, Plus, Search, Settings2, Trash2, X } from 'lucide-react'
+import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { editTasks, planFor, moveTo, postpone, setDone, setStatus, trash, useNow, useProjects, useSettings } from '../data/actions'
 import { session, store } from '../data/session'
@@ -10,12 +10,16 @@ import { addDays, dm, dow, weekStart } from '../lib/dates'
 import { setLang, t } from '../lib/i18n'
 import { Modal, PRIO, tint } from './bits'
 import { Detail } from './Detail'
+import { Goals, GoalSheet } from './Goals'
 import { Habits, HabitSheet } from './Habits'
+import { Ideas, IdeaSheet } from './Ideas'
+import { LibraryPage, MediaSheet } from './Library'
+import { MODULES, moduleOf, navOf } from './modules'
 import { Palette } from './Palette'
 import { Inbox, Plan, useInbox } from './Plan'
 import { DeleteProjects, Projects, ProjectSheet } from './Projects'
 import { QuickAdd } from './QuickAdd'
-import { AuthSheet, ImportSheet, InstallSheet, More, PrivacySheet, Settings, SyncBadge, Trash } from './Settings'
+import { AuthSheet, ImportSheet, InstallSheet, More, NavSheet, PrivacySheet, Settings, SyncBadge, Trash } from './Settings'
 import { SheetForm, Sheets } from './Sheets'
 import { View } from './View'
 import { dragging, go, openTask, picked, picking, route, setQuery, sheet, toast, unpick, useRoute } from './state'
@@ -29,20 +33,15 @@ const openQuick = () => {
 }
 
 function Side() {
-  const { path, q } = useRoute(), projects = useProjects(), n = useInbox().length
+  const { path, q } = useRoute(), projects = useProjects(), n = useInbox().length, items = navOf(useSettings()), here = moduleOf(path)
   const nav = (to: string, icon: ReactNode, label: string, on: boolean, badge?: number) => (
     <button className="nav relative flex-none" aria-current={on ? 'page' : undefined} aria-label={label} title={label} onClick={() => go(to)}>{icon}<span className="lbl flex-1">{label}</span>{!!badge && <span className="lbl text-xs">{badge}</span>}{!!badge && <span className="rail absolute right-1 top-1.5 size-2.5 rounded-full bg-pink" />}</button>)
   return (
     <nav className="side" aria-label={t('Điều hướng')}>
       <div className="mb-2 flex items-center gap-2 px-1 text-lg font-extrabold"><img src="/icon-192.png" alt="" width="36" height="36" className="rounded-xl" /><span className="lbl">Embo Daily</span></div>
       <button className="wide mb-2 min-h-11 rounded-full border border-line bg-card px-4 text-sm text-mut" onClick={() => sheet.set({ type: 'palette' })}><Search size={16} className="mr-2 inline" />{t('Tìm…')}<span className="float-right">⌘K</span></button>
-      {nav('/', <CalendarCheck2 size={22} />, t('Hôm nay'), path === '/')}
-      {nav('/plan', <CalendarDays size={22} />, t('Kế hoạch'), path === '/plan' && !q.get('project'))}
-      {nav('/inbox', <InboxIcon size={22} />, t('Chưa xếp ngày'), path === '/inbox', n)}
-      {nav('/habits', <Flame size={22} />, t('Thói quen'), path === '/habits')}
-      {nav('/projects', <Folder size={22} />, t('Dự án'), path === '/projects')}
-      {nav('/sheets', <Files size={22} />, t('Tài liệu'), path === '/sheets' || path === '/view')}
-      <div className="rail">{nav('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash'].includes(path))}</div>
+      {items.map((m) => <Fragment key={m.id}>{nav(m.path, m.icon, t(m.label), here === m && !(m.id === 'plan' && q.get('project')), m.id === 'inbox' ? n : 0)}</Fragment>)}
+      {nav('/more', <Ellipsis size={22} />, t('Mục khác'), path === '/more' || (!!here && !items.includes(here)))}
       <div className="wide">
         <div className="mt-3 grid">{projects.map((p) => <SideProject key={p.id} id={p.id} name={p.name} color={tint(p)} on={path === '/plan' && q.get('project') === p.id} />)}</div>
         <button className="nav w-full text-leaf" onClick={() => sheet.set({ type: 'project', id: null })}><Plus size={18} />{t('Dự án mới')}</button>
@@ -62,15 +61,17 @@ function SideProject({ id, name, color, on }: { id: string; name: string; color:
   return <button ref={setNodeRef} data-over={isOver} aria-current={on ? 'page' : undefined} className="nav drop min-w-0" onClick={() => go('/plan?project=' + id)}><span className="size-3.5 flex-none rounded-full border border-line" style={{ background: color }} /><span className="truncate font-normal">{name}</span></button>
 }
 function Tabs() {
-  const { path } = useRoute(), n = useInbox().length
+  const { path } = useRoute(), n = useInbox().length, here = moduleOf(path)
+  // Điện thoại có 3 chỗ quanh nút +; thiếu thì lấy thêm mục mặc định để nút + luôn ở giữa
+  const nav = navOf(useSettings()), three = [...nav, ...MODULES.filter((m) => !nav.includes(m))].slice(0, 3)
   const tab = (to: string, icon: ReactNode, label: string, on: boolean, dot = false) => <button className="tab relative" aria-current={on ? 'page' : undefined} onClick={() => go(to)}>{icon}{label}{dot && <span className="absolute right-[calc(50%-18px)] top-1.5 size-2.5 rounded-full bg-rose"><span className="sr-only">{t('có việc chưa xếp ngày')}</span></span>}</button>
+  const one = (m: (typeof MODULES)[number]) => <Fragment key={m.id}>{tab(m.path, m.icon, t(m.label), here === m, m.id === 'inbox' && n > 0)}</Fragment>
   return (
     <nav className="tabs" aria-label={t('Điều hướng')}>
-      {tab('/', <CalendarCheck2 size={22} />, t('Hôm nay'), path === '/')}
-      {tab('/plan', <CalendarDays size={22} />, t('Kế hoạch'), path === '/plan')}
+      {three.slice(0, 2).map(one)}
       <button className="mx-auto -mt-5 grid size-15 place-items-center rounded-full border-4 border-bg bg-rose text-white" aria-label={t('Thêm việc')} onClick={openQuick}><Plus size={28} /></button>
-      {tab('/habits', <Flame size={22} />, t('Thói quen'), path === '/habits')}
-      {tab('/more', <Ellipsis size={22} />, t('Thêm'), ['/more', '/settings', '/trash', '/inbox', '/projects', '/sheets', '/view'].includes(path), n > 0)}
+      {three.slice(2).map(one)}
+      {tab('/more', <Ellipsis size={22} />, t('Thêm'), !three.includes(here!), n > 0 && !three.some((m) => m.id === 'inbox'))}
     </nav>
   )
 }
@@ -107,7 +108,7 @@ function Reschedule({ ids }: { ids: string[] }) {
   )
 }
 
-export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D, S', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án, Tài liệu'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
+export const SHORTCUTS: [string, string][] = [['N', 'Việc mới'], ['J / K', 'Xuống / lên trong danh sách'], ['Enter', 'Mở chi tiết'], ['E', 'Sửa tên việc'], ['⌘↵ / Ctrl+Enter', 'Đánh dấu xong'], ['1 2 3', 'Ưu tiên Cao, Vừa, Thấp (0 để bỏ)'], ['T', 'Làm hôm nay'], ['D', 'Dời ngày'], ['X', 'Chọn / bỏ chọn'], ['Shift, ⌘ + nhấp', 'Chọn nhiều'], ['Delete', 'Xoá'], ['⌘Z / Ctrl+Z', 'Hoàn tác'], ['⌘K / Ctrl+K', 'Tìm và ra lệnh'], ['G rồi H, K, I, T, D, S', 'Hôm nay, Kế hoạch, Chưa xếp ngày, Thói quen, Dự án, Tài liệu'], ['G rồi Y, M, V', 'Ý tưởng, Mục tiêu, Thư viện'], ['Esc', 'Đóng, bỏ chọn'], ['?', 'Bảng này']]
 
 function useKeys() {
   useEffect(() => {
@@ -125,7 +126,7 @@ function useKeys() {
       if (typing) return
       if (mod && k === 'z' && !e.shiftKey) { const x = toast.get(); if (x?.undo && !x.label) { e.preventDefault(); x.undo() } return }
       if (mod || e.altKey) return
-      if (Date.now() - g < 1200) { g = 0; const to = ({ h: '/', k: '/plan', i: '/inbox', t: '/habits', d: '/projects', s: '/sheets' } as Record<string, string>)[k]; if (to) { e.preventDefault(); return go(to) } }
+      if (Date.now() - g < 1200) { g = 0; const to = ({ h: '/', k: '/plan', i: '/inbox', t: '/habits', d: '/projects', s: '/sheets', y: '/ideas', m: '/goals', v: '/library' } as Record<string, string>)[k]; if (to) { e.preventDefault(); return go(to) } }
       const act: Record<string, () => void> = {
         g: () => { g = Date.now() }, n: openQuick, '?': () => sheet.set({ type: 'shortcuts' }),
         j: () => step(1), k: () => step(-1), arrowdown: () => step(1), arrowup: () => step(-1),
@@ -178,7 +179,7 @@ export function App() {
     else if (o.project) editTasks(ids, { projectId: o.project }, t('Đã đổi dự án'))
     unpick()
   }
-  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/sheets': Sheets, '/view': View, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
+  const Page = ({ '/': Today, '/plan': Plan, '/inbox': Inbox, '/habits': Habits, '/projects': Projects, '/sheets': Sheets, '/library': LibraryPage, '/ideas': Ideas, '/goals': Goals, '/view': View, '/more': More, '/trash': Trash, '/settings': Settings } as Record<string, () => ReactNode>)[path] ?? Today
   return (
     <DndContext sensors={sensors} collisionDetection={collide} autoScroll={{ threshold: { x: 0.12, y: 0.12 } }}
       onDragStart={(e) => { const id = e.active.data.current!.task as string, p = picked.get(); dragging.set(p.has(id) ? [...p] : [id]); navigator.vibrate?.(10) }} onDragCancel={() => dragging.set(null)} onDragEnd={end}>
@@ -200,6 +201,10 @@ export function App() {
       {sh?.type === 'project' && <ProjectSheet id={sh.id} />}
       {sh?.type === 'habit' && <HabitSheet id={sh.id} />}
       {sh?.type === 'sheet' && <SheetForm id={sh.id} />}
+      {sh?.type === 'media' && <MediaSheet key={sh.id} id={sh.id} preset={sh.preset} />}
+      {sh?.type === 'idea' && <IdeaSheet id={sh.id} />}
+      {sh?.type === 'goal' && <GoalSheet id={sh.id} year={sh.year} />}
+      {sh?.type === 'nav' && <NavSheet />}
       {sh?.type === 'delete' && <DeleteProjects ids={sh.ids} />}
       {sh?.type === 'auth' && <AuthSheet />}
       {sh?.type === 'import' && <ImportSheet />}
