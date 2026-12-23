@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { Clock } from '../src/data/hlc'
 import { Store } from '../src/data/store'
 import { syncOnce } from '../src/data/sync'
@@ -187,5 +187,34 @@ describe('nhắc việc phía máy chủ', () => {
     const r = await claim(u)
     expect(r.find((x: any) => x.kind === 'morning').info).toEqual({ late: 1, today: 1 })
     expect(r.find((x: any) => x.kind === 'habit').info.title).toBe('Nước')
+  })
+})
+
+describe('đóng trang khi chưa lưu xong', () => {
+  // localStorage và sự kiện trang giả, vì phép thử chạy trong Node
+  const page = () => { const m: Record<string, string> = {}, on = new EventTarget(); vi.stubGlobal('localStorage', new Proxy({ getItem: (k: string) => m[k] ?? null, setItem: (k: string, v: string) => { m[k] = v }, removeItem: (k: string) => { delete m[k] } }, { ownKeys: () => Object.keys(m), getOwnPropertyDescriptor: (_, k) => ({ value: m[k as string], enumerable: true, configurable: true }) })); vi.stubGlobal('addEventListener', on.addEventListener.bind(on)); vi.stubGlobal('removeEventListener', on.removeEventListener.bind(on)); return { m, fire: (e: string) => on.dispatchEvent(new Event(e)) } }
+  /** Trang bị tắt giữa chừng: không giao dịch nào sau đó xuống được đĩa */
+  const kill = (s: Store) => { (s as any).write = () => new Promise(() => {}) }
+
+  it('lần mở sau có lại chữ vừa gõ, và vẫn đẩy lên máy chủ', async () => {
+    const { m, fire } = page()
+    try {
+      const a = await device(); add(a, 'k'); await a.flush(); kill(a)
+      a.mutate([{ kind: 'task', id: 'k', patch: { title: 'vừa gõ' } }]); await wait(); fire('pagehide')
+      a.mutate([{ kind: 'task', id: 'k', patch: { note: 'gõ lúc đang đóng' } }]); a.close()
+      const b = await new Store(a.name, true).open()
+      expect(b.get('task', 'k')).toMatchObject({ title: 'vừa gõ', note: 'gõ lúc đang đóng' }); expect(Object.keys(m)).toEqual([])
+      expect((await b.pending()).filter((p) => ['title', 'note'].includes(p.field)).map((p) => p.v).sort()).toEqual(['gõ lúc đang đóng', 'vừa gõ']); b.close()
+    } finally { vi.unstubAllGlobals() }
+  })
+  it('lưu kịp thì không để lại nhật ký, và nhật ký cũ không đè bản mới hơn', async () => {
+    const { m, fire } = page()
+    try {
+      const a = await device(); add(a, 'k'); fire('pagehide'); expect(Object.keys(m)).toHaveLength(1); fire('pageshow'); await a.flush(); await wait(); expect(Object.keys(m)).toEqual([])
+      const w = (a as any).write; kill(a); a.mutate([{ kind: 'task', id: 'k', patch: { title: 'cũ' } }]); fire('pagehide'); a.close(); expect(w).toBeTruthy()
+      const k = Object.keys(m)[0], kept = m[k]; const b = await new Store(a.name, true).open(); b.mutate([{ kind: 'task', id: 'k', patch: { title: 'mới' } }]); await b.flush(); b.close()
+      m[k] = kept; const c = await new Store(a.name, true).open(); expect(c.get('task', 'k')?.title).toBe('mới'); c.close()
+      m[k] = '{hỏng'; const d = await new Store(a.name, true).open(); expect(d.get('task', 'k')?.title).toBe('mới'); await d.wipe(); expect(Object.keys(m)).toEqual([])
+    } finally { vi.unstubAllGlobals() }
   })
 })

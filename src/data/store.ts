@@ -3,11 +3,13 @@ import { filesName } from './files'
 import { Clock } from './hlc'
 import { DailyDB, type Pending, type Row } from './db'
 import { KINDS, type Kind, type Kinds } from './types'
+import { ls } from '../lib/storage'
 
 export type Change = { [K in Kind]: { kind: K; id: string; patch: Partial<Kinds[K]> } }[Kind]
 export type Snapshot = { kind: Kind; id: string; patch: any; existed: boolean }
 export interface ServerRow { type: Kind; id: string; data: any; rev: number; purged: boolean; hlc: string | null }
 
+type Batch = { kind: Kind; id: string; patch: any }[]
 const rkey = (k: string, id: string) => `${k}|${id}`
 const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
@@ -23,7 +25,11 @@ export class Store {
   private maps = Object.fromEntries(KINDS.map((k) => [k, new Map()])) as { [K in Kind]: Map<string, Kinds[K]> }
   private arrays: Partial<Record<Kind, any[]>> = {}
   private listeners = new Set<() => void>()
-  private inflight = new Set<{ kind: Kind; id: string; patch: any }[]>()
+  private inflight = new Map<Batch, Pending[]>()
+  private leaving = false
+  /** Nhật ký các thay đổi chưa kịp xuống IndexedDB lúc trang đóng; mỗi cửa sổ một khoá */
+  private journal = ''
+  private noted = false
   private chain: Promise<unknown> = Promise.resolve()
   private channel: BroadcastChannel | null = null
   onLocalChange: () => void = () => {}
@@ -40,7 +46,11 @@ export class Store {
     const kinds = KINDS.join()
     if ((await this.db.meta.get('kinds'))?.value !== kinds) await this.db.meta.bulkPut([{ key: 'kinds', value: kinds }, { key: 'cursor', value: 0 }])
     this.clock = new Clock(this.device)
+    await this.recover()
     await this.reload()
+    this.journal = this.unsaved + crypto.randomUUID()
+    globalThis.addEventListener?.('pagehide', this.leave); globalThis.addEventListener?.('pageshow', this.back)
+    globalThis.document?.addEventListener('visibilitychange', this.seen)
     if (typeof BroadcastChannel !== 'undefined') {
       this.channel = new BroadcastChannel('embo-daily:' + this.name)
       this.channel.onmessage = (e) => (e.data === 'reload' ? this.reload() : this.accept(e.data as Row[]))
@@ -55,7 +65,19 @@ export class Store {
     this.arrays = {}
     this.emit()
   }
-  close() { this.channel?.close(); this.db.close() }
+  private get unsaved() { return `embo-daily:unsaved:${this.name}:` }
+  private leave = () => { this.leaving = true; this.note() }
+  private back = () => { this.leaving = false }
+  private seen = () => (document.hidden ? this.leave() : this.back())
+  /** Ghi đồng bộ (localStorage), vì trang sắp đóng thì giao dịch IndexedDB có thể bị huỷ giữa chừng */
+  private note() { this.noted = this.inflight.size > 0; if (this.noted) ls.set(this.journal, JSON.stringify([...this.inflight].map(([batch, pend]) => ({ batch, pend })))); else ls.del(this.journal) }
+  /** Ghi nốt những gì lần trước đóng trang chưa kịp lưu. Ghi lại lần hai cũng không sao. */
+  private async recover() {
+    for (const k of ls.keys(this.unsaved)) {
+      try { for (const x of JSON.parse(ls.get(k) ?? '[]') as { batch: Batch; pend: Pending[] }[]) { x.pend.forEach((p) => this.clock.observe(p.t)); await this.write(x.batch, x.pend, true) }; ls.del(k) } catch (e) { console.warn('nhật ký', e) }
+    }
+  }
+  close() { globalThis.removeEventListener?.('pagehide', this.leave); globalThis.removeEventListener?.('pageshow', this.back); globalThis.document?.removeEventListener('visibilitychange', this.seen); this.channel?.close(); this.db.close() }
 
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn) } }
   private emit() { this.listeners.forEach((f) => f()) }
@@ -72,7 +94,7 @@ export class Store {
   private accept(rows: Row[]) {
     for (const r of rows) {
       let data = r.data
-      if (data) for (const batch of this.inflight) for (const c of batch) if (c.kind === r.kind && c.id === r.id) data = { ...data, ...c.patch }
+      if (data) for (const batch of this.inflight.keys()) for (const c of batch) if (c.kind === r.kind && c.id === r.id) data = { ...data, ...c.patch }
       this.setMem(r.kind, r.id, data)
     }
     if (rows.length) this.emit()
@@ -80,7 +102,7 @@ export class Store {
 
   /** Ghi thay đổi; trả về ảnh chụp giá trị cũ để hoàn tác. */
   mutate(changes: Change[]): Snapshot[] {
-    const before: Snapshot[] = [], batch: { kind: Kind; id: string; patch: any }[] = [], pend: Pending[] = []
+    const before: Snapshot[] = [], batch: Batch = [], pend: Pending[] = []
     for (const c of changes) {
       const old = this.maps[c.kind].get(c.id) as any
       const patch: any = {}
@@ -94,24 +116,31 @@ export class Store {
     }
     if (!batch.length) return before
     this.emit()
-    this.inflight.add(batch)
-    this.chain = this.chain.then(async () => {
-      const rows: Row[] = []
-      await this.db.transaction('rw', this.db.records, this.db.outbox, async () => {
-        const olds = await this.db.records.bulkGet(batch.map((b) => [b.kind, b.id] as [string, string]))
-        const merged = new Map<string, Row>()
-        batch.forEach((b, i) => {
-          const k = rkey(b.kind, b.id), base = merged.get(k)?.data ?? olds[i]?.data ?? { id: b.id }
-          merged.set(k, { kind: b.kind, id: b.id, data: { ...base, ...b.patch } })
-        })
-        rows.push(...merged.values())
-        await this.db.records.bulkPut(rows)
-        if (pend.length) await this.db.outbox.bulkPut(pend)
-      })
-      this.channel?.postMessage(rows)
-    }).catch((e) => this.onError(e)).finally(() => { this.inflight.delete(batch) })
+    this.inflight.set(batch, pend)
+    if (this.leaving) this.note()
+    this.chain = this.chain.then(async () => { this.channel?.postMessage(await this.write(batch, pend)) })
+      .catch((e) => this.onError(e)).finally(() => { this.inflight.delete(batch); if (this.leaving || this.noted) this.note() })
     this.onLocalChange()
     return before
+  }
+  private async write(batch: Batch, pend: Pending[], late = false) {
+    const rows: Row[] = []
+    await this.db.transaction('rw', this.db.records, this.db.outbox, async () => {
+      if (late) { // Cửa sổ khác có thể đã sửa tiếp đúng trường này: giữ bản mới hơn
+        const cur = await this.db.outbox.bulkGet(pend.map((p) => p.key)), old = new Set(pend.filter((p, i) => cur[i] && cur[i].t > p.t).map((p) => p.key))
+        if (old.size) { pend = pend.filter((p) => !old.has(p.key)); batch = batch.map((b) => ({ ...b, patch: Object.fromEntries(Object.entries(b.patch).filter(([f]) => !old.has(`${rkey(b.kind, b.id)}|${f}`))) })) }
+      }
+      const olds = await this.db.records.bulkGet(batch.map((b) => [b.kind, b.id] as [string, string]))
+      const merged = new Map<string, Row>()
+      batch.forEach((b, i) => {
+        const k = rkey(b.kind, b.id), base = merged.get(k)?.data ?? olds[i]?.data ?? { id: b.id }
+        merged.set(k, { kind: b.kind, id: b.id, data: { ...base, ...b.patch } })
+      })
+      rows.push(...merged.values())
+      await this.db.records.bulkPut(rows)
+      if (pend.length) await this.db.outbox.bulkPut(pend)
+    })
+    return rows
   }
   revert(snaps: Snapshot[]) {
     return this.mutate([...snaps].reverse().map((s) =>
@@ -158,5 +187,5 @@ export class Store {
     const rows = ids.map((d) => ({ ...d, data: null }))
     this.accept(rows); this.channel?.postMessage(rows)
   }
-  async wipe() { await this.chain; this.channel?.close(); await this.db.delete(); await Dexie.delete(filesName(this.name)) }
+  async wipe() { await this.chain; ls.keys(this.unsaved).forEach(ls.del); this.channel?.close(); await this.db.delete(); await Dexie.delete(filesName(this.name)) }
 }
