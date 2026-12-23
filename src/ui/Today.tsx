@@ -1,5 +1,5 @@
 import { useDroppable } from '@dnd-kit/core'
-import { Bell, ListPlus, Minus, MoonStar, PartyPopper, Play, Plus } from 'lucide-react'
+import { Bell, ChevronRight, ListPlus, Minus, MoonStar, NotebookPen, PartyPopper, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { bumpHabit, localDay, planFor, postpone, seedSample, start, useAll, useLive, useNow, useProjectMap, useSettings, useTasks } from '../data/actions'
 import { enablePush, pushState } from '../data/push'
@@ -7,6 +7,7 @@ import type { Habit, Task } from '../data/types'
 import { addDays, dmy, dow, fromMinutes, minutes } from '../lib/dates'
 import { dueToday, logId } from '../lib/habits'
 import { t } from '../lib/i18n'
+import { reviewWeek } from '../lib/stats'
 import { compareTasks, inToday, kindOf, planned, progress, score } from '../lib/tasks'
 import { DueText, Empty, Modal, PriorityChip, Ring, tint } from './bits'
 import { go, openTask, picked, say, sheet } from './state'
@@ -34,6 +35,8 @@ export function Today() {
   const left = hs.filter((h) => (logs.get(logId(h.id, now.day))?.count ?? 0) < h.target).length
   const h = +now.time.slice(0, 2), hi = t(h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối')
   const over = planned(open) - cfg.capacity
+  // Nhắc nhẹ vào Chủ nhật và thứ Hai, tới khi review xong
+  const reviews = useLive('review'), wd = dow(now.day), review = !!cfg.reviewAt && (wd === 7 || wd === 1) && tasks.length > 0 && !reviews.some((r) => r.id === reviewWeek(now.day) && r.finishedAt)
   const rest = open.filter((x) => x.id !== next?.id)
   if (!tasks.length && !habits.length) return <Welcome hi={hi} />
   return (
@@ -49,6 +52,7 @@ export function Today() {
         {over > 0 && <p role="status" className="mt-3 rounded-xl bg-yellow px-3 py-2 text-sm">{t('Kế hoạch dài hơn quỹ giờ {n} phút. Thử dời bớt một việc sang mai.', { n: over })}</p>}
         {push === 'off' && <button className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-soft px-3 text-sm font-semibold" onClick={() => enablePush().catch(() => say(t('Chưa bật được thông báo. Hãy thử lại.'), undefined, 'error'))}><Bell size={18} className="text-leaf" />{t('Bật nhắc việc trên thiết bị này')}</button>}
 
+        {review && <button className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-lavender px-3 py-2 text-sm font-semibold" onClick={() => go('/review')}><NotebookPen size={18} className="flex-none text-leaf" /><span className="flex-1">{t('Dành 5 phút review tuần và chọn 3 ưu tiên tuần tới')}</span><ChevronRight size={18} /></button>}
         {next && <section className="mt-5" aria-label={t('Tiếp theo')}>
           <h2 className="mb-2 text-lg font-bold">{t('Tiếp theo')}</h2>
           <div className="card flex flex-wrap items-end gap-3 p-4" data-task-id={next.id}>

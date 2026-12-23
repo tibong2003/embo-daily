@@ -14,6 +14,7 @@ export function message(c: Claim) {
     }
   }
   if (c.kind === 'habit') return { ...base, title: `${i.icon ?? ''} ${i.title}`.trim(), body: en ? 'Time for your habit' : 'Đến giờ của thói quen này rồi', url: '/habits' }
+  if (c.kind === 'review') return { ...base, title: en ? 'Weekly review' : 'Review tuần', body: en ? 'Five minutes to look back and pick 3 priorities for next week.' : 'Dành 5 phút nhìn lại và chọn 3 ưu tiên cho tuần tới.', url: '/review' }
   const late = +i.late || 0, today = +i.today || 0
   const parts = en ? [today && `${today} for today`, late && `${late} overdue`] : [today && `${today} việc hôm nay`, late && `${late} việc trễ`]
   const list = parts.filter(Boolean).join(', ')

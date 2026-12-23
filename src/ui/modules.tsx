@@ -1,4 +1,4 @@
-import { CalendarCheck2, CalendarDays, Files, Flame, Folder, Inbox, Library, Lightbulb, Target } from 'lucide-react'
+import { BarChart3, CalendarCheck2, CalendarDays, Files, Flame, Folder, Inbox, Library, Lightbulb, NotebookPen, Target } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Settings } from '../data/types'
 
@@ -14,6 +14,8 @@ export const MODULES: Module[] = [
   { id: 'ideas', path: '/ideas', label: 'Ý tưởng', icon: <Lightbulb size={22} />, hint: 'Ghi lại rồi biến thành việc' },
   { id: 'goals', path: '/goals', label: 'Mục tiêu', icon: <Target size={22} />, hint: 'Bảng ước mơ của năm' },
   { id: 'library', path: '/library', label: 'Thư viện', icon: <Library size={22} />, hint: 'Sách, phim, series, podcast' },
+  { id: 'review', path: '/review', label: 'Review tuần', icon: <NotebookPen size={22} />, hint: 'Nhìn lại tuần, chọn 3 ưu tiên' },
+  { id: 'stats', path: '/stats', label: 'Thống kê', icon: <BarChart3 size={22} />, hint: 'Việc xong, đúng hạn, thói quen' },
 ]
 export const NAV = ['today', 'plan', 'habits', 'inbox', 'projects', 'sheets']
 const by = new Map(MODULES.map((m) => [m.id, m]))
