@@ -46,5 +46,18 @@ await Promise.all([
     ok(r.chan >= 0 && r.chan <= 9 && r.cachChu >= 0, `Bò tì đúng lên thanh tiến độ, không đè lời chào ${JSON.stringify(r)}`); ok(r.wide <= 0, 'Không tràn ngang')
   })(),
   (async () => { const p = await open('iphone', { reducedMotion: 'reduce' }), px = () => p.evaluate(() => document.querySelector('.sky canvas')?.toDataURL()); await go(p, '/settings'); await p.getByLabel('Hình nền động').selectOption('bo'); await go(p, '/'); await p.waitForTimeout(300); const a = await px(); await p.waitForTimeout(400); ok(a && a === (await px()) && (await p.locator('.cow img').evaluate((x) => x.currentSrc)).includes('-still-'), 'Máy bật giảm chuyển động: nền và bò đứng yên') })(),
+  ...['laptop', 'iphone'].map(async (d) => {
+    const p = await open(d, {}), c = p.locator('.snowcap'), box = await p.locator('.ledge').boundingBox(), x0 = box.x + 20, x1 = box.x + box.width * 0.6, y = box.y - 3
+    // Lượng tuyết còn trên thanh, và số điểm tuyết đang rơi bên dưới
+    const see = () => c.evaluate((v) => { const k = v.height / v.clientHeight, g = v.getContext('2d'), n = (a, b) => { const d = g.getImageData(0, a * k, v.width, (b - a) * k).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i] > 60; return s }; return [n(0, 16), n(28, 160)] })
+    await p.waitForTimeout(300); const [cap] = await see(); ok(cap > 0 && (await see())[1] === 0, d + ': tuyết phủ trên thanh, chưa đụng thì nằm yên')
+    if (d === 'laptop') { await p.mouse.move(x0, y); await p.mouse.move(x1, y + 2, { steps: 14 }) } else {
+      const t = await p.context().newCDPSession(p), at = (type, x, y) => t.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+      await at('touchStart', x0, y); for (let i = 1; i <= 14; i++) await at('touchMove', x0 + ((x1 - x0) * i) / 14, y + (i % 3)); await at('touchEnd')
+    }
+    await p.waitForTimeout(180); if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}/quet-${d}.png` })
+    const [less, fall] = await see(); ok(less < cap * 0.7 && fall > 20, `${d}: quẹt qua thì tuyết rụng ${cap} → ${less}, đang rơi ${fall}`)
+    await p.waitForTimeout(2000); ok((await see())[1] === 0, d + ': hạt rơi xong thì hết'); await p.waitForTimeout(13000); ok((await see())[0] > cap * 0.95, d + ': một lát sau tuyết phủ lại')
+  }),
 ])
 await b.close(); done()

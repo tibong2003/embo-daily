@@ -17,6 +17,7 @@ import { DueText, Empty, Fold, folds, Modal, PriorityChip, Ring, tint } from './
 import { PlanAi } from './Assist'
 import { Resume } from './Resume'
 import { go, openTask, picked, say, sheet } from './state'
+import { SnowCap } from './Snow'
 import { Cow } from './Backdrop'
 import { SignIn } from './Start'
 import { TaskList } from './TaskList'
@@ -101,7 +102,7 @@ export function Today() {
 /** Đầu trang: lời chào, chú bò tì lên thanh tiến độ của ngày */
 function Ledge({ pct, children }: { pct: number; children: ReactNode }) {
   const v = useSettings().backdrop
-  return <><div className="flex items-end gap-3"><div className="min-w-0 flex-1 pb-3">{children}</div><Cow value={v} /></div><div className="ledge" data-snow={['bo', 'tuyet'].includes(backdropOf(v)) || undefined} aria-hidden><div style={{ width: pct + '%' }} /></div></>
+  return <><div className="flex items-end gap-3"><div className="min-w-0 flex-1 pb-3">{children}</div><Cow value={v} /></div><div className="ledge" aria-hidden><div style={{ width: pct + '%' }} />{['bo', 'tuyet'].includes(backdropOf(v)) && <SnowCap />}</div></>
 }
 
 function HabitTick({ h, count, day }: { h: Habit; count: number; day: string }) {
