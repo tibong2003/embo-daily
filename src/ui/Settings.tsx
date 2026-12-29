@@ -237,7 +237,8 @@ export function NavSheet() {
   )
 }
 
-export function AuthSheet() {
+export const AuthSheet = () => <Modal title={t('Đăng nhập')} focus="input"><AuthForm /></Modal>
+export function AuthForm() {
   const [email, setEmail] = useState(session.get()?.account?.email ?? ''), [code, setCode] = useState(''), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const go2 = async (f: () => Promise<void>) => { setBusy(true); setErr(''); try { await f() } catch (e: any) { console.warn(e); setErr(!navigator.onLine ? t('Đang mất mạng. Hãy nối mạng rồi thử lại.') : e?.status === 429 ? t('Bạn thử quá nhiều lần. Hãy đợi vài phút.') : sent ? t('Mã không đúng hoặc đã hết hạn.') : t('Không gửi được mã. Hãy kiểm tra email rồi thử lại.')) } setBusy(false) }
   const send = () => go2(async () => { const { error } = await (await supabase()).auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: true } }); if (error) throw error; setSent(true) })
@@ -249,19 +250,19 @@ export function AuthSheet() {
   })
   const oauth = (provider: 'google' | 'apple') => go2(async () => { const { error } = await (await supabase()).auth.signInWithOAuth({ provider, options: { redirectTo: location.origin } }); if (error) throw error })
   return (
-    <Modal title={t('Đăng nhập')} focus="input">
+    <>
       {!sent ? <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); send() }}>
         <label className="grid gap-1 text-sm font-semibold">Email<input type="email" required autoComplete="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ban@example.com" /></label>
         <button className="btn pri" disabled={busy}>{t('Gửi mã đăng nhập')}</button>
         {providers.map((p) => <button key={p} type="button" className="btn" disabled={busy} onClick={() => oauth(p)}>{t('Tiếp tục với {p}', { p: p === 'google' ? 'Google' : 'Apple' })}</button>)}
-        <p className="text-sm text-mut">{t('Không cần mật khẩu. Lần đầu dùng email này, Embo Daily sẽ tạo tài khoản. Khi tiếp tục, bạn đồng ý với')} <button type="button" className="font-semibold text-leaf underline" onClick={() => sheet.set({ type: 'privacy' })}>{t('cách Embo Daily dùng dữ liệu')}</button>.</p>
+        <p className="text-sm text-mut">{t('Không cần mật khẩu. Lần đầu dùng email này, Embo Daily sẽ tạo tài khoản. Khi tiếp tục, bạn đồng ý với')} <button type="button" className="-my-3 inline-block py-3 font-semibold text-leaf underline" onClick={() => sheet.set({ type: 'privacy' })}>{t('cách Embo Daily dùng dữ liệu')}</button>.</p>
       </form> : <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); verify() }}>
         <p className="text-sm">{t('Đã gửi mã tới {e}. Mở email rồi nhập mã 6 số.', { e: email })}</p>
         <input className="field text-center text-lg! tracking-[.4em]" aria-label={t('Mã 6 số')} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { const v = e.target.value.replace(/\D/g, ''); setCode(v); if (v.length === 6) verify(v) }} />
         <button className="btn pri" disabled={busy || code.length < 6}>{t('Xác nhận')}</button><button type="button" className="btn" onClick={() => { setSent(false); setCode('') }}>{t('Đổi email hoặc gửi lại')}</button>
       </form>}
       {err && <p role="alert" className="mt-3 text-sm font-semibold text-hot">{err}</p>}
-    </Modal>
+    </>
   )
 }
 

@@ -16,6 +16,7 @@ import { DueText, Empty, Fold, folds, Modal, PriorityChip, Ring, tint } from './
 import { PlanAi } from './Assist'
 import { Resume } from './Resume'
 import { go, openTask, picked, say, sheet } from './state'
+import { SignIn } from './Start'
 import { TaskList } from './TaskList'
 import { TaskCard } from './TaskRow'
 
@@ -52,7 +53,7 @@ export function Today() {
     <div className={day ? 'cols two items-start' : 'mx-auto max-w-3xl'}>
       <div className="min-w-0">
         <p className="text-sm text-mut">{t(LONGDAYS[dow(now.day) - 1])}, {dmy(now.day)}{prog.dayAll > 0 && ' · ' + t('xong {a}/{b} việc', { a: prog.dayDone, b: prog.dayAll })}</p>
-        <h1 className="text-2xl font-extrabold">{hi}{cfg.name && ', ' + cfg.name}</h1>
+        <div className="flex items-center justify-between gap-3"><h1 className="min-w-0 text-2xl font-extrabold wrap-anywhere">{hi}{cfg.name && ', ' + cfg.name}</h1><SignIn /></div>
         <Resume />
 
         <section className="mt-5" aria-label={t('Hôm nay')}>
@@ -166,7 +167,7 @@ function Timeline({ tasks }: { tasks: Task[] }) {
 function Welcome({ hi }: { hi: string }) {
   return (
     <div className="mx-auto max-w-lg py-6">
-      <h1 className="text-2xl font-extrabold">{hi}!</h1>
+      <div className="flex items-center justify-between gap-3"><h1 className="min-w-0 text-2xl font-extrabold">{hi}!</h1><SignIn /></div>
       <p className="mt-2 text-mut">{t('Embo Daily giúp bạn biết hôm nay làm gì, việc nào trước. Bắt đầu bằng một câu, ví dụ “gửi brief thứ 6 9h #coffee !cao”.')}</p>
       <div className="mt-5 grid gap-3">
         <button className="btn pri" onClick={() => sheet.set({ type: 'quick' })}><Plus size={18} />{t('Thêm việc đầu tiên')}</button>

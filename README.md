@@ -78,6 +78,7 @@ node e2e/files.mjs [iphoneSE|ipadDoc|laptop] # mở, sửa, tải về Excel, Wo
 node e2e/sheets.mjs                        # link Google Sheets, Docs
 node e2e/drive.mjs                         # danh sách và xem Google Drive (chỉ đọc)
 node e2e/layout.mjs                        # bố cục gọn, thanh bên, nút ba chấm của dự án
+node e2e/start.mjs                         # màn đăng nhập lúc mở lần đầu
 node e2e/library.mjs; node e2e/review.mjs  # Thư viện, Ý tưởng, Mục tiêu; Review, Thống kê
 node e2e/slow.mjs                          # máy rất chậm, gõ xong đóng ngay vẫn còn chữ
 node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang, vùng chạm, cỡ chữ, axe
