@@ -22,7 +22,7 @@ import { LibraryPage, MediaSheet } from './Library'
 import { MODULES, moduleOf, navOf } from './modules'
 import { Palette } from './Palette'
 import { Inbox, Plan, useInbox } from './Plan'
-import { DeleteProjects, Projects, ProjectSheet } from './Projects'
+import { DeleteProjects, ProjectMenu, Projects, ProjectSheet } from './Projects'
 import { QuickAdd } from './QuickAdd'
 import { Review } from './Review'
 import { Stats } from './Stats'
@@ -46,27 +46,32 @@ function Side() {
     <button className="nav relative flex-none" aria-current={on ? 'page' : undefined} aria-label={label} title={label} onClick={() => go(to)}>{icon}<span className="lbl flex-1">{label}</span>{!!badge && <span className="lbl text-xs">{badge}</span>}{!!badge && <span className="rail absolute right-1 top-1.5 size-2.5 rounded-full bg-pink" />}</button>)
   return (
     <nav className="side" aria-label={t('Điều hướng')}>
-      <div className="mb-2 flex items-center gap-2 px-1 text-lg font-extrabold"><img src="/icon-192.png" alt="" width="36" height="36" className="rounded-xl" /><span className="lbl">Embo Daily</span></div>
-      <button className="wide mb-2 min-h-11 rounded-full border border-line bg-card px-4 text-sm text-mut" onClick={() => sheet.set({ type: 'palette' })}><Search size={16} className="mr-2 inline" />{t('Tìm…')}<span className="float-right">⌘K</span></button>
+      <div className="brand mb-2 flex flex-none items-center gap-2.5 text-lg font-extrabold"><img src="/icon-192.png" alt="" width="32" height="32" className="rounded-lg" /><span className="lbl">Embo Daily</span></div>
+      <button className="nav add flex-none" aria-label={t('Thêm việc')} title={t('Thêm việc')} onClick={openQuick}><Plus size={20} /><span className="lbl">{t('Thêm việc')}</span></button>
+      <button className="nav flex-none" aria-label={t('Tìm…')} title={t('Tìm…')} onClick={() => sheet.set({ type: 'palette' })}><Search size={20} /><span className="lbl flex-1">{t('Tìm…')}</span><span className="lbl text-xs text-mut">⌘K</span></button>
       {items.map((m) => <Fragment key={m.id}>{nav(m.path, m.icon, t(m.label), here === m && !(m.id === 'plan' && q.get('project')), m.id === 'inbox' ? n : 0)}</Fragment>)}
       {nav('/more', <Ellipsis size={22} />, t('Mục khác'), path === '/more' || (!!here && !items.includes(here)))}
       <div className="wide">
-        <div className="mt-3 grid">{projects.map((p) => <SideProject key={p.id} id={p.id} name={p.name} color={tint(p)} on={path === '/plan' && q.get('project') === p.id} />)}</div>
-        <button className="nav w-full text-leaf" onClick={() => sheet.set({ type: 'project', id: null })}><Plus size={18} />{t('Dự án mới')}</button>
+        <div className="mt-3 grid border-t border-line pt-3">{projects.map((p) => <SideProject key={p.id} id={p.id} name={p.name} color={tint(p)} on={path === '/plan' && q.get('project') === p.id} />)}</div>
+        <button className="nav w-full" onClick={() => sheet.set({ type: 'project', id: null })}><Plus size={20} />{t('Dự án mới')}</button>
       </div>
       <span className="flex-1" />
-      <button className="btn hot flex-none max-xl:size-12! max-xl:px-0!" aria-label={t('Thêm việc')} onClick={openQuick}><Plus size={22} /><span className="lbl">{t('Thêm việc')}</span></button>
-      <div className="wide">
+      <div className="wide mt-2">
         {nav('/trash', <Trash2 size={20} />, t('Thùng rác'), path === '/trash')}
         {nav('/settings', <Settings2 size={20} />, t('Cài đặt'), path === '/settings')}
-        <div className="px-3 pt-1 text-mut"><SyncBadge /></div>
+        <div className="nav [&>span]:gap-3!"><SyncBadge /></div>
       </div>
     </nav>
   )
 }
 function SideProject({ id, name, color, on }: { id: string; name: string; color: string; on: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'proj:' + id, data: { project: id } })
-  return <button ref={setNodeRef} data-over={isOver} aria-current={on ? 'page' : undefined} className="nav drop min-w-0" onClick={() => go('/plan?project=' + id)}><span className="size-3.5 flex-none rounded-full border border-line" style={{ background: color }} /><span className="truncate font-normal">{name}</span></button>
+  return (
+    <div ref={setNodeRef} data-over={isOver} className="drop relative grid rounded-xl">
+      <button aria-current={on ? 'page' : undefined} className="nav min-w-0 pr-10!" title={name} onClick={() => go('/plan?project=' + id)}><span className="grid size-5 flex-none place-items-center"><span className="size-3 rounded-full border border-edge" style={{ background: color }} /></span><span className="truncate">{name}</span></button>
+      <ProjectMenu id={id} name={name} className="absolute! inset-y-0 right-0 h-auto! w-10!" />
+    </div>
+  )
 }
 function Tabs() {
   const { path } = useRoute(), n = useInbox().length, here = moduleOf(path)

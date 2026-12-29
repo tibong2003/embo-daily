@@ -12,7 +12,7 @@ async function run(name) {
   const vn = (n) => { const x = day(n).split('-'); return `${x[d]}/${x[m]}/${x[y]}` }
   const csv = ['Tên công việc,Dự án,Hạn,Trạng thái', `Gửi báo cáo cũ,Coffee | Social,${vn(-9)},Chưa làm`, `Chụp ảnh sản phẩm,Coffee | Social,${vn(-3)},Chưa làm`, `Trả lời khách,,${vn(-1)},Chưa làm`].join('\n')
   await nav(p, '/settings'); await p.getByRole('button', { name: /^Nhập/ }).first().click(); await p.locator('dialog input[type=file]').setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) }); await p.waitForTimeout(200); await p.locator('dialog').getByRole('button', { name: /^Nhập 3/ }).click(); await p.waitForTimeout(200)
-  await nav(p, '/today'); const card = p.getByRole('button', { name: /review tuần và chọn 3 ưu tiên/ }); T(await card.isVisible(), 'Chủ nhật có lời nhắc ở Hôm nay'); await card.click()
+  await nav(p, '/today'); await p.locator('main').getByRole('button', { name: 'Nhắc nhở' }).click(); const card = p.getByRole('button', { name: /review tuần và chọn 3 ưu tiên/ }); T(await card.isVisible(), 'Chủ nhật có lời nhắc ở Hôm nay'); await card.click()
   T(await p.getByText('Tuần 21/12 – 27/12').isVisible(), 'mở đúng tuần này'); await see('bước 1')
   await p.getByRole('button', { name: 'Tiếp tục', exact: true }).click(); const item = (t) => p.locator('main li.card', { hasText: t }); const n0 = await p.locator('main li.card').count(); T(n0 >= 3 && (await p.locator('main li.card').first().innerText()).includes('Gửi báo cáo cũ'), `việc trễ lâu nhất đứng đầu (${n0} việc)`); await see('bước 2')
   await item('Gửi báo cáo cũ').getByRole('button', { name: 'Dời sang thứ Hai 28/12' }).click(); await p.waitForTimeout(80); T(!(await item('Gửi báo cáo cũ').count()), 'dời xong thì rời danh sách')

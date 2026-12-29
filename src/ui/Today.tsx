@@ -1,5 +1,5 @@
 import { useDroppable } from '@dnd-kit/core'
-import { Bell, ChevronRight, ListPlus, Minus, MoonStar, NotebookPen, PartyPopper, Play, Plus } from 'lucide-react'
+import { BarChart3, Bell, CheckCheck, ChevronRight, Clock, Flame, ListPlus, Minus, MoonStar, NotebookPen, PartyPopper, Play, Plus, Quote } from 'lucide-react'
 import { useEffect, useMemo, useRef } from 'react'
 import { bumpHabit, localDay, planFor, postpone, seedSample, start, useAll, useLive, useNow, useProjectMap, useSettings, useTasks } from '../data/actions'
 import { calendars, refreshCalendars } from '../data/calendar'
@@ -12,7 +12,7 @@ import { t } from '../lib/i18n'
 import { quoteOf } from '../lib/quotes'
 import { reviewWeek } from '../lib/stats'
 import { compareTasks, inToday, kindOf, planned, progress, score } from '../lib/tasks'
-import { DueText, Empty, Modal, PriorityChip, Ring, tint } from './bits'
+import { DueText, Empty, Fold, folds, Modal, PriorityChip, Ring, tint } from './bits'
 import { PlanAi } from './Assist'
 import { Resume } from './Resume'
 import { go, openTask, picked, say, sheet } from './state'
@@ -43,50 +43,52 @@ export function Today() {
   // Nhắc nhẹ vào Chủ nhật và thứ Hai, tới khi review xong
   const reviews = useLive('review'), wd = dow(now.day), review = !!cfg.reviewAt && (wd === 7 || wd === 1) && tasks.length > 0 && !reviews.some((r) => r.id === reviewWeek(now.day) && r.finishedAt)
   const media = useLive('media'), quote = useMemo(() => (cfg.quote === 'off' ? null : cfg.quote === 'own' ? (cfg.quoteText.trim() ? { t: cfg.quoteText.trim(), by: '' } : null) : quoteOf(now.day, cfg.lang, media.flatMap((m) => m.quotes.map((x) => ({ t: x.t, by: m.title }))))), [cfg.quote, cfg.quoteText, cfg.lang, media, now.day])
+  const cal = calendars.use(), acc = session.use()?.account?.id, meets = cal.cals.reduce((n, c) => n + c.occ.filter((o) => o.day === now.day).length, 0), day = folds.use().has('lich')
+  useEffect(() => { refreshCalendars().catch((e) => console.warn('lịch', e)) }, [now, acc])
   const rest = open.filter((x) => x.id !== next?.id)
   if (!tasks.length && !habits.length) return <Welcome hi={hi} />
+  const lines = +(over > 0) + +(push === 'off') + +review
   return (
-    <div className="cols two items-start">
+    <div className={day ? 'cols two items-start' : 'mx-auto max-w-3xl'}>
       <div className="min-w-0">
-        <p className="text-sm text-mut">{t(LONGDAYS[dow(now.day) - 1])}, {dmy(now.day)}</p>
+        <p className="text-sm text-mut">{t(LONGDAYS[dow(now.day) - 1])}, {dmy(now.day)}{prog.dayAll > 0 && ' · ' + t('xong {a}/{b} việc', { a: prog.dayDone, b: prog.dayAll })}</p>
         <h1 className="text-2xl font-extrabold">{hi}{cfg.name && ', ' + cfg.name}</h1>
-        {quote && <figure className="mt-1 text-sm text-mut"><blockquote className="inline italic">“{quote.t}”</blockquote>{quote.by && <figcaption className="inline"> {quote.by}</figcaption>}</figure>}
         <Resume />
-        <section className="mt-4 flex items-center gap-4 rounded-[20px] bg-brand p-4 text-white" aria-label={t('Tiến độ')}>
-          <Ring value={prog.dayDone} total={prog.dayAll} />
-          <div className="min-w-0"><h2 className="font-bold">{t('Kế hoạch hôm nay')}</h2>
-            <p className="text-sm">{t('Còn {a} việc, {b} thói quen', { a: open.length, b: left })}</p><p className="text-sm">{t('Tiến độ tuần {n}%', { n: prog.week })}</p></div>
-        </section>
-        {over > 0 && <p role="status" className="mt-3 rounded-xl bg-yellow px-3 py-2 text-sm">{t('Kế hoạch dài hơn quỹ giờ {n} phút. Thử dời bớt một việc sang mai.', { n: over })}</p>}
-        {push === 'off' && <button className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-soft px-3 text-sm font-semibold" onClick={() => enablePush().catch(() => say(t('Chưa bật được thông báo. Hãy thử lại.'), undefined, 'error'))}><Bell size={18} className="text-leaf" />{t('Bật nhắc việc trên thiết bị này')}</button>}
-
-        {review && <button className="mt-3 flex min-h-11 w-full items-center gap-2 rounded-xl bg-lavender px-3 py-2 text-sm font-semibold" onClick={() => go('/review')}><NotebookPen size={18} className="flex-none text-leaf" /><span className="flex-1">{t('Dành 5 phút review tuần và chọn 3 ưu tiên tuần tới')}</span><ChevronRight size={18} /></button>}
-        {next && <section className="mt-5" aria-label={t('Tiếp theo')}>
-          <h2 className="mb-2 text-lg font-bold">{t('Tiếp theo')}</h2>
-          <div className="card flex flex-wrap items-end gap-3 p-4" data-task-id={next.id}>
-            <button data-main className="min-w-0 flex-1 basis-48 rounded-lg" onClick={() => openTask(next.id)}>
-              <span className="flex flex-wrap items-center gap-2"><PriorityChip p={next.priority} /><DueText task={next} day={now.day} time={now.time} /></span>
-              <span className="mt-1 block text-lg font-bold leading-snug wrap-anywhere">{next.title}</span>
-              <span className="block text-sm text-mut">{[pm.get(next.projectId ?? '')?.name, next.duration && t('{n} phút', { n: next.duration })].filter(Boolean).join(' · ')}</span>
-              {next.nextStep && <span className="mt-1 block text-sm">{t('Bước tiếp theo')}: {next.nextStep}</span>}
-            </button>
-            {kindOf(next, pm.get(next.projectId ?? '')) === 'doing' ? <span className="chip bg-mint min-h-9 px-3">{t('Đang làm')}</span> : <button className="btn hot" onClick={() => start(next.id)}><Play size={16} fill="#fff" />{t('Bắt đầu')}</button>}
-          </div>
-        </section>}
 
         <section className="mt-5" aria-label={t('Hôm nay')}>
-          <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">{t('Hôm nay')}</h2><button className="btn min-h-11 px-3! text-sm!" onClick={() => sheet.set({ type: 'plan' })}><ListPlus size={18} />{t('Lên kế hoạch')}</button></div>
+          <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">{t('Hôm nay')}</h2><button className="btn" onClick={() => sheet.set({ type: 'plan' })}><ListPlus size={18} />{t('Lên kế hoạch')}</button></div>
+          {next && <section className="mb-2" aria-label={t('Tiếp theo')}>
+            <div className="card flex items-center gap-3 border-leaf! px-4 py-3" data-task-id={next.id}>
+              <button data-main className="min-w-0 flex-1 rounded-lg" onClick={() => openTask(next.id)}>
+                <span className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-leaf">{t('Tiếp theo')}</span><PriorityChip p={next.priority} /><DueText task={next} day={now.day} time={now.time} /></span>
+                <span className="mt-1 block font-bold leading-snug wrap-anywhere">{next.title}</span>
+                <span className="block text-sm text-mut">{[pm.get(next.projectId ?? '')?.name, next.duration && t('{n} phút', { n: next.duration })].filter(Boolean).join(' · ')}</span>
+                {next.nextStep && <span className="block text-sm">{t('Bước tiếp theo')}: {next.nextStep}</span>}
+              </button>
+              {kindOf(next, pm.get(next.projectId ?? '')) === 'doing' ? <span className="chip bg-mint min-h-9 px-3">{t('Đang làm')}</span> : <button className="btn pri flex-none" onClick={() => start(next.id)}><Play size={16} fill="#fff" />{t('Bắt đầu')}</button>}
+            </div>
+          </section>}
           {rest.length ? <TaskList tasks={rest} /> : !next && <Empty icon={<PartyPopper />} title={t('Hôm nay trống')}>{t('Bấm Lên kế hoạch để chọn 3–5 việc, hoặc nghỉ ngơi.')}</Empty>}
           {h >= 17 && open.length > 0 && <button className="btn mt-3 w-full" onClick={() => postpone(open.map((x) => x.id), addDays(now.day, 1))}><MoonStar size={18} />{t('Dời {n} việc chưa xong sang mai', { n: open.length })}</button>}
-          {done.length > 0 && <details className="mt-3"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-mut">{t('Đã xong hôm nay ({n})', { n: done.length })}</summary><TaskList tasks={done} /></details>}
         </section>
 
-        {hs.length > 0 && <section className="mt-5" aria-label={t('Thói quen')}>
-          <h2 className="mb-2 text-lg font-bold">{t('Thói quen')}</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">{hs.map((x) => <HabitTick key={x.id} h={x} count={logs.get(logId(x.id, now.day))?.count ?? 0} day={now.day} />)}</div>
-        </section>}
+        <div className="card mt-5 overflow-hidden">
+          {lines > 0 && <Fold id="nhac" icon={<Bell size={18} />} title={t('Nhắc nhở')} note={lines}><div className="grid gap-2">
+            {over > 0 && <p role="status" className="rounded-xl bg-yellow px-3 py-2 text-sm">{t('Kế hoạch dài hơn quỹ giờ {n} phút. Thử dời bớt một việc sang mai.', { n: over })}</p>}
+            {review && <button className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-lavender px-3 py-2 text-sm font-semibold" onClick={() => go('/review')}><NotebookPen size={18} className="flex-none text-leaf" /><span className="flex-1">{t('Dành 5 phút review tuần và chọn 3 ưu tiên tuần tới')}</span><ChevronRight size={18} /></button>}
+            {push === 'off' && <button className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-soft px-3 text-sm font-semibold" onClick={() => enablePush().catch(() => say(t('Chưa bật được thông báo. Hãy thử lại.'), undefined, 'error'))}><Bell size={18} className="text-leaf" />{t('Bật nhắc việc trên thiết bị này')}</button>}
+          </div></Fold>}
+          {hs.length > 0 && <Fold id="thoiquen" icon={<Flame size={18} />} title={t('Thói quen')} note={left ? t('còn {n}', { n: left }) : t('đã xong')}>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">{hs.map((x) => <HabitTick key={x.id} h={x} count={logs.get(logId(x.id, now.day))?.count ?? 0} day={now.day} />)}</div></Fold>}
+          {done.length > 0 && <Fold id="xong" icon={<CheckCheck size={18} />} title={t('Đã xong hôm nay')} note={done.length}><TaskList tasks={done} /></Fold>}
+          <Fold id="tiendo" icon={<BarChart3 size={18} />} title={t('Tiến độ tuần')} note={prog.week + '%'}>
+            <section className="flex items-center gap-4 rounded-[14px] bg-brand p-4 text-white" aria-label={t('Tiến độ')}><Ring value={prog.dayDone} total={prog.dayAll} />
+              <div className="min-w-0"><h3 className="font-bold">{t('Kế hoạch hôm nay')}</h3><p className="text-sm">{t('Còn {a} việc, {b} thói quen', { a: open.length, b: left })}</p><p className="text-sm">{t('Tiến độ tuần {n}%', { n: prog.week })}</p></div></section></Fold>
+          {quote && <Fold id="cau" icon={<Quote size={18} />} title={t('Câu hôm nay')}><figure className="text-sm text-mut"><blockquote className="inline italic">“{quote.t}”</blockquote>{quote.by && <figcaption className="inline"> {quote.by}</figcaption>}</figure></Fold>}
+          <Fold id="lich" icon={<Clock size={18} />} title={t('Lịch theo giờ')} note={meets > 0 && t('{n} cuộc hẹn', { n: meets })} />
+        </div>
       </div>
-      <Timeline tasks={tasks} />
+      {day && <Timeline tasks={tasks} />}
     </div>
   )
 }
@@ -113,7 +115,6 @@ function Slot({ m }: { m: number }) {
 }
 function Timeline({ tasks }: { tasks: Task[] }) {
   const now = useNow(), pm = useProjectMap(), sel = picked.use(), box = useRef<HTMLDivElement>(null), cal = calendars.use(), acc = session.use()?.account?.id
-  useEffect(() => { refreshCalendars().catch((e) => console.warn('lịch', e)) }, [now, acc])
   const events = useMemo(() => cal.cals.flatMap((c) => c.occ.filter((o) => o.day === now.day).map((o) => ({ ...o, cal: c.name, id: c.id + o.id }))), [cal, now.day])
   const items = useMemo(() => {
     const l: { x?: Task; o?: (typeof events)[number]; s: number; e: number; col: number; cols: number }[] = events.filter((o) => o.time).map((o) => { const s = Math.max(H0 * 60, Math.min(minutes(o.time!), H1 * 60 + 30)); return { o, s, e: Math.min(24 * 60, Math.max(s + 30, minutes(o.time!) + o.min)), col: 0, cols: 1 } })

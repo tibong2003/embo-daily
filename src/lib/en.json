@@ -872,5 +872,16 @@
 "Bật trợ lý AI": "Turn on the AI assistant",
 "Khi bạn bấm, nội dung liên quan (tên việc, ghi chú, dự án, hạn, câu trả lời review) được gửi tới Anthropic để xử lý và có thể được lưu ở đó tới 30 ngày.": "When you press it, the related content (task names, notes, project, due date, review answers) is sent to Anthropic for processing and may be kept there for up to 30 days.",
 "Trợ lý AI tắt sẵn. Khi bạn bật và bấm một nút AI, chỉ nội dung liên quan tới nút đó được gửi tới Anthropic, có thể được lưu ở đó tới 30 ngày. Embo Daily chỉ đếm số lượt dùng, không lưu nội dung đã hỏi.": "The AI assistant is off by default. When you turn it on and press an AI button, only the content that button needs is sent to Anthropic, where it may be kept for up to 30 days. Embo Daily only counts requests and does not store what you asked.",
-"trợ lý": "assistant"
+"trợ lý": "assistant",
+"xong {a}/{b} việc": "{a}/{b} tasks done",
+"Nhắc nhở": "Reminders",
+"còn {n}": "{n} left",
+"đã xong": "all done",
+"Đã xong hôm nay": "Done today",
+"Tiến độ tuần": "This week's progress",
+"Câu hôm nay": "Today's quote",
+"Lịch theo giờ": "Hourly schedule",
+"{n} cuộc hẹn": "{n} events",
+"Sửa, xoá": "Edit, delete",
+"Sửa hoặc xoá {x}": "Edit or delete {x}"
 }

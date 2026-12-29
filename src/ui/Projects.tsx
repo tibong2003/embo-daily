@@ -1,13 +1,19 @@
-import { CheckCircle2, Circle, FolderOpen, ListChecks, Plus, Trash2, X } from 'lucide-react'
+import { CheckCircle2, Circle, FolderOpen, ListChecks, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { newProject, removeProjects, saveProject, uid, useNow, useProjects, useTasks } from '../data/actions'
 import { store } from '../data/session'
 import { COLORS, DEFAULT_STATUSES, type Project, type StatusKind } from '../data/types'
 import { dmy } from '../lib/dates'
 import { t } from '../lib/i18n'
-import { Empty, Modal, tint } from './bits'
+import { Empty, Menu, Modal, tint } from './bits'
 import { GoalPick } from './Goals'
 import { atom, go, say, sheet } from './state'
+
+/** Sửa, xoá ngay tại chỗ; dùng ở thanh bên và trang Dự án */
+export const ProjectMenu = ({ id, name, className }: { id: string; name: string; className?: string }) => <Menu className={className} label={t('Sửa hoặc xoá {x}', { x: name })} items={[
+  { icon: <Pencil size={18} />, text: t('Sửa dự án'), run: () => sheet.set({ type: 'project', id }) },
+  { icon: <Trash2 size={18} />, text: t('Xoá dự án'), danger: true, run: () => sheet.set({ type: 'delete', ids: [id] }) },
+]} />
 
 /** Các dự án đang chọn để xoá; null là không ở chế độ chọn */
 const selecting = atom<ReadonlySet<string> | null>(null)
@@ -17,12 +23,15 @@ export function Projects() {
   useEffect(() => () => selecting.set(null), [])
   const st = useMemo(() => { const m = new Map<string, { n: number; done: number; late: number }>(); for (const x of tasks) if (x.projectId) { const s = m.get(x.projectId) ?? { n: 0, done: 0, late: 0 }; s.n++; if (x.completedAt) s.done++; else if (x.dueDate && x.dueDate < now.day) s.late++; m.set(x.projectId, s) } return m }, [tasks, now.day])
   const card = (p: Project) => { const s = st.get(p.id) ?? { n: 0, done: 0, late: 0 }, pct = s.n ? Math.round((s.done / s.n) * 100) : 0; return (
-    <button key={p.id} className="card block p-4" aria-pressed={sel ? sel.has(p.id) : undefined} style={{ background: tint(p), outline: sel?.has(p.id) ? '2px solid var(--leaf)' : undefined }} onClick={() => (sel ? setSel(flip(sel, p.id)) : go(`/plan?project=${p.id}`))}>
-      <span className="flex items-start justify-between gap-2 font-bold"><span className="min-w-0 wrap-anywhere">{p.icon} {p.name}</span>{sel && (sel.has(p.id) ? <CheckCircle2 size={22} className="flex-none text-leaf" /> : <Circle size={22} className="flex-none text-mut" />)}</span>
+    <div key={p.id} className="relative grid">
+    <button className="card block p-4" aria-pressed={sel ? sel.has(p.id) : undefined} style={{ background: tint(p), outline: sel?.has(p.id) ? '2px solid var(--leaf)' : undefined }} onClick={() => (sel ? setSel(flip(sel, p.id)) : go(`/plan?project=${p.id}`))}>
+      <span className={'flex items-start justify-between gap-2 font-bold ' + (sel ? '' : 'pr-9')}><span className="min-w-0 wrap-anywhere">{p.icon} {p.name}</span>{sel && (sel.has(p.id) ? <CheckCircle2 size={22} className="flex-none text-leaf" /> : <Circle size={22} className="flex-none text-mut" />)}</span>
       <span className="block text-sm">{[p.client, p.dueDate && t('Hạn') + ' ' + dmy(p.dueDate)].filter(Boolean).join(' · ') || t('{n} việc', { n: s.n })}</span>
       <span className="mt-3 block h-2 overflow-hidden rounded-full bg-card"><span className="block h-full bg-brand" style={{ width: pct + '%' }} /></span>
       <span className="mt-1 block text-xs">{t('{a}/{b} việc xong', { a: s.done, b: s.n })}{s.late > 0 && <b> · {t('{n} việc trễ', { n: s.late })}</b>}</span>
-    </button>) }
+    </button>
+    {!sel && <ProjectMenu id={p.id} name={p.name} className="absolute! right-1 top-1 text-ink!" />}
+    </div>) }
   const chosen = sel ? all.filter((p) => sel.has(p.id)).map((p) => p.id) : []
   const live = all.filter((p) => !p.archivedAt), old = all.filter((p) => p.archivedAt)
   return (

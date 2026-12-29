@@ -1,10 +1,12 @@
-import { Check, X } from 'lucide-react'
-import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Check, ChevronDown, Ellipsis, X } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { Project, Task } from '../data/types'
 import { dm } from '../lib/dates'
 import { t } from '../lib/i18n'
+import { ls } from '../lib/storage'
 import { daysLate } from '../lib/tasks'
-import { sheet } from './state'
+import { atom, sheet } from './state'
 
 export const tint = (p?: Project | null) => `var(--${p?.color ?? 'soft'})`
 export const PRIO = { 1: 'Cao', 2: 'Vừa', 3: 'Thấp' } as const
@@ -86,3 +88,47 @@ export const Empty = ({ icon, title, children }: { icon: ReactNode; title: strin
 export const Seg = <T extends string>({ value, set, opts, label }: { value: T; set: (v: T) => void; opts: [T, string][]; label: string }) => (
   <div className="seg" role="group" aria-label={label}>{opts.map(([v, l]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)}>{l}</button>)}</div>
 )
+
+const FOLDS = 'embo-daily:folds'
+/** Những phần người dùng đã mở, nhớ theo từng máy */
+export const folds = atom<ReadonlySet<string>>(new Set((ls.get(FOLDS) ?? '').split(',').filter(Boolean)))
+const flipFold = (id: string) => folds.set((o) => { const n = new Set(o); if (!n.delete(id)) n.add(id); ls.set(FOLDS, [...n].join(',')); return n })
+/** Một dòng gọn, bấm mới hiện nội dung bên dưới */
+export function Fold({ id, icon, title, note, children }: { id: string; icon: ReactNode; title: string; note?: ReactNode; children?: ReactNode }) {
+  const open = folds.use().has(id)
+  return (
+    <div className="border-b border-line last:border-0">
+      <button className="flex min-h-12 w-full items-center gap-3 px-4 text-sm font-semibold" aria-expanded={open} onClick={() => flipFold(id)}><span className="text-leaf">{icon}</span><span className="min-w-0 flex-1">{title}</span>{note && <span className="font-normal text-mut">{note}</span>}<ChevronDown size={18} className={'flex-none text-mut ' + (open ? 'rotate-180' : '')} /></button>
+      {open && children && <div className="px-4 pb-4">{children}</div>}
+    </div>
+  )
+}
+
+/** Nút ba chấm mở danh sách thao tác. Vẽ ra ngoài cùng để không bị thanh bên cắt mất. */
+export function Menu({ label, items, className = '' }: { label: string; items: { icon: ReactNode; text: string; run: () => void; danger?: boolean }[]; className?: string }) {
+  const btn = useRef<HTMLButtonElement>(null), box = useRef<HTMLDivElement>(null), [at, setAt] = useState<CSSProperties | null>(null)
+  const close = (back = true) => { setAt(null); if (back) btn.current?.focus({ preventScroll: true }) }
+  const open = () => {
+    const r = btn.current!.getBoundingClientRect(), h = items.length * 44 + 10, w = 176
+    setAt({ left: Math.max(8, Math.min(r.right - w, innerWidth - w - 8)), top: r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h) : r.bottom, width: w })
+  }
+  useEffect(() => {
+    if (!at) return
+    box.current?.querySelector('button')?.focus({ preventScroll: true })
+    const out = (e: Event) => { if (!box.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setAt(null) }, gone = () => setAt(null)
+    addEventListener('pointerdown', out, true); addEventListener('scroll', out, true); addEventListener('resize', gone)
+    return () => { removeEventListener('pointerdown', out, true); removeEventListener('scroll', out, true); removeEventListener('resize', gone) }
+  }, [at])
+  const key = (e: React.KeyboardEvent) => {
+    e.stopPropagation()
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); return close() }
+    const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
+    if (d) { e.preventDefault(); const l = [...box.current!.querySelectorAll('button')]; l[(l.indexOf(document.activeElement as HTMLButtonElement) + d + l.length) % l.length].focus() }
+  }
+  return <>
+    <button ref={btn} type="button" className={'icon text-mut ' + className} aria-label={label} title={t('Sửa, xoá')} aria-haspopup="menu" aria-expanded={!!at} onClick={() => (at ? close() : open())}><Ellipsis size={18} /></button>
+    {at && createPortal(<div ref={box} role="menu" aria-label={label} className="fixed z-50 rounded-xl border border-line bg-card p-1 text-ink shadow-lg" style={at} onKeyDown={key}>
+      {items.map((x) => <button key={x.text} role="menuitem" className={'flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-soft focus-visible:bg-soft ' + (x.danger ? 'text-hot' : '')} onClick={() => { close(); x.run() }}>{x.icon}{x.text}</button>)}
+    </div>, document.body)}
+  </>
+}
