@@ -2,7 +2,7 @@
 import { chromium, ctxOf, done, drag, ok, touch } from './lib.mjs'
 const base = process.env.URL ?? 'http://localhost:4173'
 const b = await chromium.launch()
-const open = async (name, extra) => { const c = await ctxOf(b, name, extra), p = await c.newPage(); if (name === 'ipadNgang') await p.clock.install({ time: new Date(new Date().toISOString().slice(0, 10) + 'T03:05:00Z') }) /* 10:05 ở VN: vị trí khung giờ và thẻ Tiếp theo đổi theo giờ */; p.setDefaultTimeout(6000); p.on('pageerror', (e) => ok(false, name + ' pageerror: ' + e.message)); await p.goto(base); await p.getByText('Xem thử với dữ liệu mẫu').click(); await p.getByText('Kế hoạch hôm nay').first().waitFor(); return p }
+const open = async (name, extra) => { const c = await ctxOf(b, name, extra), p = await c.newPage(); if (name === 'ipadNgang') await p.clock.install({ time: new Date(new Date().toISOString().slice(0, 10) + 'T03:05:00Z') }) /* 10:05 ở VN: vị trí khung giờ và thẻ Tiếp theo đổi theo giờ */; p.setDefaultTimeout(6000); p.on('pageerror', (e) => ok(false, name + ' pageerror: ' + e.message)); await p.goto(base); await p.getByText('Xem thử với dữ liệu mẫu').click(); await p.getByRole('button', { name: 'Lên kế hoạch' }).waitFor(); return p }
 const nav = async (p, u) => { await p.evaluate((u) => { history.pushState(null, '', u); dispatchEvent(new PopStateEvent('popstate')) }, u); await p.waitForTimeout(120) }
 const row = (p, s) => p.locator('main .row', { hasText: s }).first()
 const toast = (p) => p.locator('.toast').innerText().catch(() => '')
@@ -36,19 +36,20 @@ async function phone() {
   const before = await card.evaluate((e) => e.closest('[data-date]').dataset.date)
   await touch(p, a.x + 80, a.y + 15, d.x + 80, Math.min(d.y + 20, 780), 450); const after = await card.evaluate((e) => e.closest('[data-date]').dataset.date); T(before !== after, `kéo thẻ bằng ngón tay đổi ngày (${before} → ${after})`)
   // Thói quen
-  await nav(p, '/'); const w = p.getByRole('button', { name: /Uống nước: 0\/8/ }); await w.scrollIntoViewIfNeeded(); await w.tap(); await p.waitForTimeout(80); T(await p.getByRole('button', { name: /Uống nước: 1\/8/ }).isVisible(), 'thói quen có số lượng cộng dần một chạm')
+  await nav(p, '/'); await p.locator('main').getByRole('button', { name: /^Thói quen/ }).tap(); const w = p.getByRole('button', { name: /Uống nước: 0\/8/ }); await w.scrollIntoViewIfNeeded(); await w.tap(); await p.waitForTimeout(80); T(await p.getByRole('button', { name: /Uống nước: 1\/8/ }).isVisible(), 'thói quen có số lượng cộng dần một chạm')
   await p.getByRole('button', { name: 'Đọc sách 20 phút' }).tap(); await p.waitForTimeout(80); T(await p.getByRole('button', { name: 'Đọc sách 20 phút' }).getAttribute('aria-pressed') === 'true', 'tick thói quen')
   await p.context().close(); return log
 }
 async function pad() {
   const p = await open('ipadNgang'), log = [], T = (c, m) => log.push([c, 'iPad: ' + m])
-  const r = await row(p, 'Viết caption').boundingBox(); await p.waitForTimeout(100)
+  await p.locator('main').getByRole('button', { name: 'Lịch theo giờ' }).tap(); await p.waitForTimeout(150); const r = await row(p, 'Viết caption').boundingBox()
   const slot = await p.evaluate(() => { const box = document.querySelector('[aria-label="Các khung giờ"]'), q = box.getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + 200 } })
   await touch(p, r.x + 100, r.y + 20, slot.x, slot.y, 450); T((await toast(p)).includes('Đã xếp vào lịch'), 'kéo việc vào khung giờ bằng ngón tay')
   await row(p, 'Viết caption').locator('[data-main]').tap(); const f = p.locator('[data-field=note]'); await f.fill('đang viết dở')
   await p.setViewportSize({ width: 820, height: 1180 }); await p.waitForTimeout(100); T(await f.inputValue() === 'đang viết dở' && await f.isVisible(), 'xoay dọc không mất ghi chú đang viết')
   await p.setViewportSize({ width: 507, height: 1180 }); await p.waitForTimeout(100); T(await f.isVisible() && await p.locator('.tabs').isVisible(), 'chia đôi màn hình chuyển về một cột')
-  await p.setViewportSize({ width: 1180, height: 820 }); await nav(p, '/plan?view=week'); T(await p.locator('[data-date]').nth(6).evaluate((e) => { const r = e.getBoundingClientRect(), d = document.querySelector('.detail').getBoundingClientRect(); return r.right <= d.left + 1 }), 'màn Tuần thấy đủ 7 ngày cạnh khung chi tiết')
+  await p.setViewportSize({ width: 1180, height: 820 }); await nav(p, '/plan?view=week'); const seven = () => p.locator('[data-date]').nth(6).evaluate((e) => e.getBoundingClientRect().right <= (document.querySelector('.detail')?.getBoundingClientRect().left ?? innerWidth) + 1)
+  T(!(await p.locator('.detail').count()) && await seven(), 'chưa mở việc nào: không có khung trống, màn Tuần đủ 7 ngày'); await p.locator('main [data-task-id]').first().tap(); await p.locator('.detail').waitFor(); T(await seven(), 'màn Tuần thấy đủ 7 ngày cạnh khung chi tiết')
   await p.context().close(); return log
 }
 async function laptop() {

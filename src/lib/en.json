@@ -899,5 +899,16 @@
 "Tài khoản đang kết nối không mở được tệp này. Tệp có thể đã bị xoá hoặc thuộc tài khoản khác.": "The connected account cannot open this file. It may have been deleted or belong to another account.",
 "Tệp quá lớn để xem ở đây. Hãy bấm Mở bằng Google.": "This file is too large to view here. Choose Open in Google.",
 "Chưa tải được tệp từ Google. Hãy kiểm tra mạng.": "Could not load the file from Google. Check your connection.",
-"Bảng này quá lớn nên chỉ hiện chữ và số.": "This spreadsheet is very large, so only text and numbers are shown."
+"Bảng này quá lớn nên chỉ hiện chữ và số.": "This spreadsheet is very large, so only text and numbers are shown.",
+"xong {a}/{b} việc": "{a}/{b} tasks done",
+"Nhắc nhở": "Reminders",
+"còn {n}": "{n} left",
+"đã xong": "all done",
+"Đã xong hôm nay": "Done today",
+"Tiến độ tuần": "This week's progress",
+"Câu hôm nay": "Today's quote",
+"Lịch theo giờ": "Hourly schedule",
+"{n} cuộc hẹn": "{n} events",
+"Sửa, xoá": "Edit, delete",
+"Sửa hoặc xoá {x}": "Edit or delete {x}"
 }

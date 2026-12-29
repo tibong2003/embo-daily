@@ -55,6 +55,7 @@ async function run(name) {
   // Thanh điều hướng
   await p.getByRole('button', { name: 'Sắp xếp thanh điều hướng' }).click(); await dlg.getByLabel('Ý tưởng', { exact: true }).check(); for (let i = 0; i < 5; i++) await dlg.getByRole('button', { name: 'Đưa lên: Ý tưởng' }).click(); await wide('sắp xếp'); await small('sắp xếp')
   await dlg.getByRole('button', { name: 'Xong', exact: true }).click(); const bar = await p.locator(phone ? '.tabs' : '.side').innerText().catch(() => ''); const names = await p.locator(phone ? '.tabs button' : '.side > button.nav').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label') ?? e.innerText.trim()))
+  if (!phone) names.splice(0, 2) // Thêm việc, Tìm
   T(names[1] === 'Ý tưởng', `đưa Ý tưởng lên thanh (${names.slice(0, 5)})`)
   T(!errs.length, 'không có lỗi: ' + errs.slice(0, 2)); await c.close()
 }

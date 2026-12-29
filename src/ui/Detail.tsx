@@ -42,14 +42,7 @@ export function Detail() {
   const task = store().get('task', id)
   const box = useRef<HTMLElement>(null)
   useEffect(() => { box.current?.scrollTo(0, 0) }, [id])
-  if (!task || task.deletedAt) return (
-    <aside className="detail detail-empty" aria-label={t('Chi tiết việc')}>
-      <p className="mt-2 font-bold">{t('Chọn một việc để xem chi tiết')}</p>
-      <ul className="mt-4 grid gap-2.5 text-sm text-mut">
-        {[['N', 'việc mới'], ['J / K', 'di chuyển'], ['E', 'sửa'], ['⌘↵', 'xong'], ['1–3', 'ưu tiên'], ['⌘K', 'tìm, ra lệnh'], ['?', 'mọi phím tắt']].map(([k, l]) => <li key={k}><span className="kbd mr-2">{k}</span>{t(l)}</li>)}
-      </ul>
-    </aside>
-  )
+  if (!task || task.deletedAt) return null
   return <aside ref={box} className="detail" aria-label={t('Chi tiết việc')}><Body key={task.id} task={task} /></aside>
 }
 

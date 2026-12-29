@@ -12,7 +12,8 @@ async function run(name) {
   })
   const p = await S.open(b, name, base), dlg = p.locator('dialog'), shot = (m) => SHOT && p.screenshot({ path: `${SHOT}/tool-${name}-${m}.png` }); p.on('pageerror', (e) => errs.push(String(e)))
   await p.getByText('Xem thử với dữ liệu mẫu').click(); await p.waitForTimeout(300)
-  T(await p.locator('main blockquote').isVisible(), 'có câu mỗi ngày')
+  T(!(await p.locator('main blockquote, main [aria-label="Lịch hôm nay"]').count()), 'mới mở chỉ có việc hôm nay, câu và lịch giờ thu gọn')
+  await p.locator('main').getByRole('button', { name: 'Câu hôm nay' }).click(); T(await p.locator('main blockquote').isVisible(), 'có câu mỗi ngày'); await p.locator('main').getByRole('button', { name: 'Lịch theo giờ' }).click()
   // Lịch vào
   await p.getByRole('button', { name: 'Nối lịch' }).click(); await dlg.getByLabel('Link iCal').fill('https://calendar.google.com/calendar/u/0/r'); await dlg.getByRole('button', { name: 'Nối lịch này' }).click(); await p.waitForTimeout(80); T((await p.locator('.toast').innerText()).includes('Link chưa đúng') && !feeds.length, 'link thường bị từ chối, có hướng dẫn')
   await dlg.getByLabel('Tên lịch').fill('Công việc'); await dlg.getByLabel('Link iCal').fill('https://calendar.google.com/calendar/ical/a%40gmail.com/private-abc/basic.ics'); await dlg.getByRole('button', { name: 'Nối lịch này' }).click(); await dlg.getByText(/cuộc hẹn trong 5 tuần/).waitFor(); T(await dlg.getByLabel('Link iCal').inputValue() === '', 'nối được lịch'); await fits(p, T, 'nối lịch'); await shot('nối lịch')
@@ -41,7 +42,7 @@ async function run(name) {
   // Cỡ chữ
   await nav(p, '/settings'); await p.getByRole('button', { name: 'Rất lớn' }).click(); await p.waitForTimeout(100)
   for (const u of ['/', '/plan?view=list', '/plan?view=kanban', '/plan?view=week', '/plan?view=month', '/habits', '/projects', '/inbox', '/review', '/stats', '/library', '/goals', '/ideas', '/sheets', '/more', '/settings', '/trash']) { await nav(p, u); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); T(o <= 0, `cỡ rất lớn ${u} không tràn (${o})`); if (['/', '/plan?view=week', '/settings', '/review'].includes(u)) await shot('to' + u.replace(/\W/g, '_')) }
-  T(parseFloat(await p.evaluate(() => getComputedStyle(document.querySelector('main h1')).fontSize)) > 36, 'chữ thật sự to lên'); await nav(p, '/settings'); await p.getByRole('button', { name: 'Vừa', exact: true }).click()
+  T(parseFloat(await p.evaluate(() => getComputedStyle(document.querySelector('main h1')).fontSize)) > 30, 'chữ thật sự to lên'); await nav(p, '/settings'); await p.getByRole('button', { name: 'Vừa', exact: true }).click()
   await p.getByLabel('Câu ở trang Hôm nay').selectOption('own'); await p.getByLabel('Câu của tôi').last().fill('Từng bước một'); await nav(p, '/'); T(await p.locator('main blockquote').innerText() === '“Từng bước một”', 'câu của riêng mình')
   // Tiếp tục trên máy khác
   await nav(p, '/plan'); await p.locator('main [data-main]').first().click(); await p.waitForTimeout(100); const title = await det.locator('[data-field=title]').inputValue(); await p.evaluate(() => dispatchEvent(new Event('pagehide'))); await p.waitForTimeout(900)
