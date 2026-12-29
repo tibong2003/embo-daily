@@ -180,11 +180,12 @@
   .sky i:nth-child(3) { --c: var(--ridge); left: 14vmax; bottom: -44vmax; animation-duration: 56s; }
   @keyframes drift { to { transform: translate(12vmax, 8vmax) scale(1.12); } }
   /* Chú bò tì lên gờ: móng đè lên mép trên của thanh tiến độ */
-  .cow { position: relative; z-index: 1; flex: none; width: 88px; margin-bottom: -5px; pointer-events: none; }
+  .cow { position: relative; z-index: 2; flex: none; width: 88px; margin-bottom: -5px; pointer-events: none; }
   .cow img { display: block; width: 100%; height: auto; }
   .ledge { position: relative; height: 9px; border-radius: 5px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
   .ledge > div { height: 100%; border-radius: 4px; background: var(--chart); transition: width .4s ease-out; }
-  .ledge[data-snow]::before { content: ''; position: absolute; inset: -5px -3px auto; height: 6px; border-radius: 6px 8px 3px 4px; background: linear-gradient(#fff, #e6eef8); box-shadow: 0 1px 2px rgb(30 50 90 / .22); }
+  .snowcap { position: absolute; left: -3px; z-index: 1; width: calc(100% + 6px); pointer-events: none; }
+  .brush { position: absolute; inset: -14px 0; touch-action: pan-y; }
   @media (min-width: 600px) { .cow { width: 104px; } }
   /* Vào trang và mở mục: hiện nhẹ, không nhảy */
   .page > *, .enter { animation: enter .2s ease-out; }
