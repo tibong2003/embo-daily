@@ -36,7 +36,7 @@ export function Modal({ title, children, onClose, top, focus }: { title: string;
 export function CheckBox({ done, onClick, label, size = 22 }: { done: boolean; onClick: () => void; label: string; size?: number }) {
   return (
     <button role="checkbox" aria-checked={done} aria-label={label} className="icon" onClick={(e) => { e.stopPropagation(); onClick() }}>
-      <span className="grid place-items-center rounded-[7px] border-2" style={{ width: size, height: size, borderColor: done ? '#1e5b3e' : 'var(--leaf)', background: done ? '#1e5b3e' : 'transparent' }}>
+      <span className="grid place-items-center rounded-[7px] border-2" style={{ width: size, height: size, borderColor: done ? 'var(--brand)' : 'var(--leaf)', background: done ? 'var(--brand)' : 'transparent' }}>
         {done && <Check size={size - 7} color="#fff" strokeWidth={3.5} />}
       </span>
     </button>

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1e5b3e"/>
+  <rect width="512" height="512" rx="112" fill="#2b4f93"/>
   <clipPath id="f"><path d="M256 104c-96 0-156 58-156 146 0 112 62 186 156 186s156-74 156-186c0-88-60-146-156-146z"/></clipPath>
   <g stroke-linecap="round" stroke-linejoin="round">
     <path d="M160 138c-26-10-38-38-30-68 30 4 54 18 68 46zM352 138c26-10 38-38 30-68-30 4-54 18-68 46z" fill="#ffd98a"/>

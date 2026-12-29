@@ -33,7 +33,7 @@ export const TaskRow = memo(function TaskRow({ task, project, day, time, isPicke
   const paint = (dx: number) => {
     face.current!.style.transform = dx ? `translateX(${dx}px)` : ''
     const u = under.current!
-    u.style.background = dx > 0 ? '#1e5b3e' : '#8a5a00'
+    u.style.background = dx > 0 ? 'var(--brand)' : '#8a5a00'
     u.style.justifyContent = dx > 0 ? 'flex-start' : 'flex-end'
     u.dataset.side = dx > 0 ? 'done' : dx < 0 ? 'move' : ''
     u.style.visibility = dx ? 'visible' : 'hidden'

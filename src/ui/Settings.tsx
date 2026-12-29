@@ -11,6 +11,7 @@ import { goalDefaults, ideaDefaults, KINDS, mediaDefaults, reviewDefaults, taskD
 import { FIELDS, guessMapping, parseCsv, readDate, readPriority, readStatus, readTime, tidyTable, toCsv, unguard, type Field } from '../lib/csv'
 import { dmy, isDay, today, toDay } from '../lib/dates'
 import { t } from '../lib/i18n'
+import { BACKDROPS, COLOR_THEMES, colorOf } from '../lib/look'
 import { isWeb } from '../lib/sheets'
 import { statusOf } from '../lib/tasks'
 import { fold } from '../lib/text'
@@ -73,6 +74,12 @@ export function Settings() {
         <div className="grid grid-cols-2 items-center gap-3"><label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" className="size-6 accent-brand" checked={!!cfg.reviewAt} onChange={(e) => set({ reviewAt: e.target.checked ? '19:00' : null })} />{t('Nhắc review tuần (Chủ nhật)')}</label>{cfg.reviewAt && <input type="time" className="field" aria-label={t('Giờ nhắc review tuần')} value={cfg.reviewAt} onChange={(e) => e.target.value && set({ reviewAt: e.target.value })} />}</div>
         <label className={L}>{t('Việc có giờ thì nhắc')}<select className="field" value={cfg.defaultRemind ?? ''} onChange={(e) => set({ defaultRemind: e.target.value === '' ? null : +e.target.value })}>{REMINDS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></label>
       </Box>
+      <Box title={t('Màu và hình nền')}>
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label={t('Màu chủ đạo')}>{COLOR_THEMES.map(([v, l, hex]) => <button key={v} type="button" className={'btn justify-start! px-3! ' + (colorOf(cfg.color) === v ? 'border-leaf! bg-mint!' : '')} aria-pressed={colorOf(cfg.color) === v} onClick={() => set({ color: v })}><span className="size-5 flex-none rounded-full border-2 border-white" style={{ background: hex }} />{t(l)}</button>)}</div>
+        <label className={L}>{t('Hình nền động')}<select className="field" value={cfg.backdrop} onChange={(e) => set({ backdrop: e.target.value as Cfg['backdrop'] })}>{BACKDROPS.map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}</select></label>
+        <Seg label={t('Giao diện')} value={cfg.theme} set={(theme) => set({ theme })} opts={[['auto', t('Theo máy')], ['light', t('Sáng')], ['dark', t('Tối')]]} />
+        <Seg label={t('Cỡ chữ')} value={String(cfg.fontSize)} set={(v) => set({ fontSize: +v })} opts={[['1', t('Vừa')], ['1.15', t('Lớn')], ['1.3', t('Rất lớn')]]} />
+      </Box>
       <Box title={t('Cá nhân')}>
         <label className={L}>{t('Tên gọi')}<input className="field" maxLength={40} value={cfg.name} onChange={(e) => set({ name: e.target.value })} placeholder={t('Embo Daily nên gọi bạn là gì?')} /></label>
         <label className={L}>{t('Quỹ giờ làm mỗi ngày')}<select className="field" value={cfg.capacity} onChange={(e) => set({ capacity: +e.target.value })}>{[2, 3, 4, 5, 6, 7, 8, 10, 12].map((h) => <option key={h} value={h * 60}>{t('{n} giờ', { n: h })}</option>)}</select></label>
@@ -80,8 +87,6 @@ export function Settings() {
         <label className={L}>{t('Câu ở trang Hôm nay')}<select className="field" value={cfg.quote} onChange={(e) => set({ quote: e.target.value as Cfg['quote'] })}><option value="auto">{t('Mỗi ngày một câu, xen trích dẫn của tôi')}</option><option value="own">{t('Câu của tôi')}</option><option value="off">{t('Không hiện')}</option></select></label>
         {cfg.quote === 'own' && <textarea className="field" rows={2} maxLength={300} aria-label={t('Câu của tôi')} value={cfg.quoteText} onChange={(e) => set({ quoteText: e.target.value })} placeholder={t('Viết câu bạn muốn thấy mỗi sáng')} />}
         <button className="btn" onClick={() => sheet.set({ type: 'nav' })}><SlidersHorizontal size={18} />{t('Sắp xếp thanh điều hướng')}</button>
-        <Seg label={t('Giao diện')} value={cfg.theme} set={(theme) => set({ theme })} opts={[['auto', t('Theo máy')], ['light', t('Sáng')], ['dark', t('Tối')]]} />
-        <Seg label={t('Cỡ chữ')} value={String(cfg.fontSize)} set={(v) => set({ fontSize: +v })} opts={[['1', t('Vừa')], ['1.15', t('Lớn')], ['1.3', t('Rất lớn')]]} />
         <Seg label={t('Ngôn ngữ')} value={cfg.lang} set={(lang) => set({ lang })} opts={[['vi', 'Tiếng Việt'], ['en', 'English']]} />
       </Box>
       {hasServer && <Box title={t('Lịch')}><p className="text-sm text-mut">{t('Xem cuộc hẹn từ Google, Apple, Outlook cạnh việc của bạn, và đưa việc sang app lịch.')}</p><button className="btn" onClick={() => sheet.set({ type: 'calendar' })}><CalendarDays size={18} />{t('Nối lịch')}</button></Box>}

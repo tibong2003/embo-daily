@@ -53,7 +53,7 @@ export function Today() {
     <div className="@container">
         <p className="text-sm text-mut">{t(LONGDAYS[dow(now.day) - 1])}, {dmy(now.day)}{prog.dayAll > 0 && ' · ' + t('xong {a}/{b} việc', { a: prog.dayDone, b: prog.dayAll })}</p>
         <div className="flex items-center justify-between gap-3"><h1 className="min-w-0 text-2xl font-extrabold wrap-anywhere">{hi}{cfg.name && ', ' + cfg.name}</h1><SignIn /></div>
-        {prog.dayAll > 0 && <div className="mt-3 h-2 overflow-hidden rounded-full bg-line" aria-hidden><div className="h-full rounded-full bg-(--chart)" style={{ width: (prog.dayDone / prog.dayAll) * 100 + '%' }} /></div>}
+        {prog.dayAll > 0 && <div className="mt-3 h-2 overflow-hidden rounded-full bg-card" aria-hidden><div className="h-full rounded-full bg-(--chart)" style={{ width: (prog.dayDone / prog.dayAll) * 100 + '%' }} /></div>}
         <Resume />
 
       <div className={'mt-5 grid items-start gap-5 @min-[860px]:grid-cols-[minmax(0,1fr)_340px] ' + (day ? 'md:grid-cols-2' : '')}>
@@ -190,7 +190,7 @@ export function PlanSheet() {
   return (
     <Modal title={t('Kế hoạch hôm nay')}>
       <p className="text-sm text-mut">{t('Chọn 3–5 việc thật sự muốn làm. Việc đến hạn hoặc trễ đã có sẵn.')}</p>
-      <div className="my-3" role="status"><div className="h-2.5 overflow-hidden rounded-full bg-line"><div className={'h-full ' + (min > cfg.capacity ? 'bg-rose' : 'bg-brand')} style={{ width: pct + '%' }} /></div>
+      <div className="my-3" role="status"><div className="h-2.5 overflow-hidden rounded-full bg-line"><div className={'h-full ' + (min > cfg.capacity ? 'bg-hot' : 'bg-brand')} style={{ width: pct + '%' }} /></div>
         <p className={'mt-1 text-sm ' + (min > cfg.capacity ? 'font-bold text-hot' : 'text-mut')}>{t('{a} việc · {b} trên {c} phút', { a: chosen.length, b: min, c: cfg.capacity })}{min > cfg.capacity && '. ' + t('Vượt quỹ giờ, nên dời bớt.')}</p></div>
       <PlanAi list={list.map((id) => tasks.find((x) => x.id === id)!).filter(Boolean)} isIn={isIn} />
       <ul className="grid grid-cols-1 gap-1">{list.map((id) => { const x = tasks.find((y) => y.id === id); if (!x) return null; const must = !!x.dueDate && x.dueDate <= now.day; return (

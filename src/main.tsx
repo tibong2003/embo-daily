@@ -9,6 +9,7 @@ import { boot, onAfterSync, session, store, syncNow } from './data/session'
 import { checkPush, closeStale, pushState } from './data/push'
 import { nowTime } from './lib/dates'
 import { t } from './lib/i18n'
+import { colorOf } from './lib/look'
 import './index.css'
 import { App } from './ui/App'
 import { go, say } from './ui/state'
@@ -17,6 +18,7 @@ import { useEffect } from 'react'
 const back = PREVIEW ? null : readReturn()
 if (back) go(back, true)
 document.documentElement.dataset.theme = ls.get('embo-daily:dark') ? 'dark' : 'light'
+document.documentElement.dataset.color = colorOf(ls.get('embo-daily:color') ?? '')
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as any).__install = e })
 // Bàn phím ảo của iOS đè lên trang; đẩy các tấm trượt lên trên nó
 const vv = window.visualViewport

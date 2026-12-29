@@ -1,3 +1,5 @@
+import type { Backdrop, ColorTheme } from '../lib/look'
+
 export type Priority = 1 | 2 | 3
 export type StatusKind = 'todo' | 'doing' | 'waiting' | 'done'
 export interface Status { id: string; name: string; kind: StatusKind }
@@ -88,6 +90,9 @@ export interface Settings {
   name: string
   lang: 'vi' | 'en'
   theme: 'auto' | 'light' | 'dark'
+  color: ColorTheme
+  /** Hình nền động */
+  backdrop: Backdrop
   capacity: number
   morning: string | null
   evening: string | null
@@ -129,7 +134,7 @@ export const taskDefaults = (): Omit<Task, 'id'> => ({
   createdAt: new Date().toISOString(), deletedAt: null,
 })
 export const settingsDefaults = (): Settings => ({
-  id: 'settings', name: '', lang: 'vi', theme: 'auto', capacity: 360, morning: '07:30', evening: '21:00',
+  id: 'settings', name: '', lang: 'vi', theme: 'auto', color: 'tuyet', backdrop: 'auto', capacity: 360, morning: '07:30', evening: '21:00',
   defaultRemind: 30, tz: Intl.DateTimeFormat().resolvedOptions().timeZone, nav: null, reviewAt: '19:00',
   fontSize: 1, quote: 'auto', quoteText: '', ai: false, focusMin: 25, breakMin: 5, filters: [], last: null,
 })

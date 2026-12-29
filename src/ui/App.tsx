@@ -25,6 +25,8 @@ import { Inbox, Plan, useInbox } from './Plan'
 import { DeleteProjects, ProjectMenu, Projects, ProjectSheet } from './Projects'
 import { QuickAdd } from './QuickAdd'
 import { Review } from './Review'
+import { Hills, Sky } from './Backdrop'
+import { backdropOf, colorOf } from '../lib/look'
 import { Stats } from './Stats'
 import { AuthSheet, ImportSheet, InstallSheet, More, NavSheet, PrivacySheet, Settings, SyncBadge, Trash } from './Settings'
 import { SheetForm, Sheets } from './Sheets'
@@ -47,7 +49,7 @@ function Side() {
     <button className="nav relative flex-none" aria-current={on ? 'page' : undefined} aria-label={label} title={label} onClick={() => go(to)}>{icon}<span className="lbl flex-1">{label}</span>{!!badge && <span className="lbl text-xs">{badge}</span>}{!!badge && <span className="rail absolute right-1 top-1.5 size-2.5 rounded-full bg-pink" />}</button>)
   return (
     <nav className="side" aria-label={t('Điều hướng')}>
-      <div className="brand mb-2 flex flex-none items-center gap-2.5 text-lg font-extrabold"><img src="/icon-192.png" alt="" width="32" height="32" className="rounded-lg" /><span className="lbl">Embo Daily</span></div>
+      <div className="brand mb-2 flex flex-none items-center gap-2.5 text-lg font-extrabold"><img src="/cow.svg" alt="" width="32" height="32" className="rounded-lg bg-brand" /><span className="lbl">Embo Daily</span></div>
       {hasServer && (!s.account || s.needLogin) && <div className="wide flex-none"><button className="nav login w-full" onClick={() => sheet.set({ type: 'auth' })}><LogIn size={20} />{t('Đăng nhập')}</button></div>}
       <button className="nav add flex-none" aria-label={t('Thêm việc')} title={t('Thêm việc')} onClick={openQuick}><Plus size={20} /><span className="lbl">{t('Thêm việc')}</span></button>
       <button className="nav flex-none" aria-label={t('Tìm…')} title={t('Tìm…')} onClick={() => sheet.set({ type: 'palette' })}><Search size={20} /><span className="lbl flex-1">{t('Tìm…')}</span><span className="lbl text-xs text-mut">⌘K</span></button>
@@ -175,9 +177,13 @@ export function App() {
   setLang(cfg.lang)
   useEffect(() => {
     const m = matchMedia('(prefers-color-scheme: dark)')
-    const f = () => { const d = cfg.theme === 'dark' || (cfg.theme === 'auto' && m.matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0f1512' : '#f6f9f7'); ls.set('embo-daily:dark', d ? '1' : '') }
+    const f = () => {
+      const d = cfg.theme === 'dark' || (cfg.theme === 'auto' && m.matches), el = document.documentElement, c = colorOf(cfg.color)
+      el.dataset.theme = d ? 'dark' : 'light'; el.dataset.color = c; ls.set('embo-daily:dark', d ? '1' : ''); ls.set('embo-daily:color', c)
+      document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(el).getPropertyValue(backdropOf(cfg.backdrop) === 'tat' ? '--bg' : '--sky1').trim())
+    }
     f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f)
-  }, [cfg.theme])
+  }, [cfg.theme, cfg.color, cfg.backdrop])
   useEffect(() => { document.documentElement.style.setProperty('--fz', String([1.15, 1.3].includes(cfg.fontSize) ? cfg.fontSize : 1)) }, [cfg.fontSize])
   useEffect(() => { scrollTo(0, 0); unpick() }, [path, q.get('project')])
   // Nút Chia sẻ của Android, Chrome, Edge mở app ở /share kèm nội dung
@@ -201,12 +207,14 @@ export function App() {
   return (
     <DndContext sensors={sensors} collisionDetection={collide} autoScroll={{ threshold: { x: 0.12, y: 0.12 } }}
       onDragStart={(e) => { const id = e.active.data.current!.task as string, p = picked.get(); dragging.set(p.has(id) ? [...p] : [id]); navigator.vibrate?.(10) }} onDragCancel={() => dragging.set(null)} onDragEnd={end}>
+      {path !== '/view' && <Sky value={cfg.backdrop} />}
       {gate ? <Start /> : <div className="shell" data-wide={path === '/view' || undefined} key={s.store.name + cfg.lang}>
         <Side />
         <main ref={main} className="page">
           {s.needLogin && <button className="mb-3 w-full rounded-xl bg-yellow px-4 py-3 text-sm font-semibold" onClick={() => sheet.set({ type: 'auth' })}>{t('Phiên đăng nhập đã hết. Dữ liệu vẫn an toàn trên máy; chạm để đăng nhập lại.')}</button>}
           <FocusBar />
           <Page />
+          {path !== '/view' && <Hills value={cfg.backdrop} />}
         </main>
         <Detail />
         <Tabs />
