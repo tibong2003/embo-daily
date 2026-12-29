@@ -82,7 +82,7 @@ for (const d of ['iphoneSE', 'ipadDoc', 'laptop'].filter((x) => !only || x === o
 }
 if (!only || only === 'iphoneSE') {
   const c = await ctxOf(b, 'iphone', safari), p = await c.newPage(); await google(c)
-  await p.goto(base + '/sheets'); await p.getByText('Đăng nhập app bằng Gmail').waitFor(); ok(await p.getByRole('button', { name: 'Kết nối Google' }).count() === 0, 'chưa đăng nhập app: mời đăng nhập trước'); await c.close()
+  await p.goto(base + '/sheets'); await p.getByRole('button', { name: 'Dùng thử, chưa cần tài khoản' }).click(); await p.getByText('Đăng nhập app bằng Gmail').waitFor(); ok(await p.getByRole('button', { name: 'Kết nối Google' }).count() === 0, 'chưa đăng nhập app: mời đăng nhập trước'); await c.close()
   const q = await fakeServer().open(b, 'iphone', base, safari), g = await google(q.context()); await nav(q, '/sheets'); await q.getByRole('button', { name: 'Kết nối Google' }).click(); await q.getByRole('button', { name: 'Lưu vào danh sách Báo cáo' }).click(); await q.locator('main li a', { hasText: 'Báo cáo' }).click(); await q.locator('.fortune-cell-area').waitFor()
   ok(q.url().includes('/view?doc=') && g.asks.length === 1, 'Safari trên iPhone: link đã lưu cũng xem ngay trong app'); await q.context().close()
 }
