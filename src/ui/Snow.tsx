@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-const STEP = 3, TOP = 16, FALL = 150, HIT = 14 // px: bề rộng một cột tuyết, chỗ trống phía trên, quãng rơi, tầm chạm
-type Bit = { x: number; y: number; vx: number; vy: number; r: number; k: HTMLCanvasElement; life: number }
+const STEP = 3, TOP = 16, HIT = 14, MAX = 150 // px: bề rộng một cột tuyết, chỗ trống phía trên, tầm chạm; MAX: số hạt rơi cùng lúc
+const G = 520, SHOTS = 9 // trọng lực px/s², số mốc trên đường rơi của một hạt
 const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 
 /** Vẽ sẵn một hạt: các đốm trắng mềm, bên dưới có bóng xanh nhạt để vẫn thấy được trên nền sáng */
@@ -13,50 +13,50 @@ function grain(dots: [number, number, number][]) {
     s.addColorStop(0, `rgb(${color} / ${dy ? 0.35 : 1})`); s.addColorStop(0.5, `rgb(${color} / ${dy ? 0.2 : 0.95})`); s.addColorStop(1, `rgb(${color} / 0)`)
     g.fillStyle = s; g.fillRect(0, 0, 48, 48)
   }
-  return c
+  return `url(${c.toDataURL()})`
 }
+const clump = () => grain(Array.from({ length: 8 }, (_, i) => { const a = i * 0.8 + rnd(0, 0.7), d = i ? rnd(5, 12) : 0; return [24 + Math.cos(a) * d, 23 + Math.sin(a) * d * 0.8, i ? rnd(5, 9) : 14] }))
 
-/** Lớp tuyết phủ trên thanh tiến độ: quẹt chuột hoặc tay qua thì rụng, một lát sau phủ lại. Chỉ vẽ khi có gì đang chuyển động. */
+/** Lớp tuyết phủ trên thanh tiến độ: quẹt chuột hoặc tay qua thì rụng, một lát sau phủ lại.
+ *  Canvas chỉ giữ phần tuyết nằm yên; hạt rụng tính sẵn đường rơi rồi giao cho trình duyệt chạy nên vẫn mượt khi máy bật chế độ pin yếu. */
 export function SnowCap() {
-  const ref = useRef<HTMLCanvasElement>(null)
+  const cap = useRef<HTMLCanvasElement>(null), box = useRef<HTMLSpanElement>(null)
   useEffect(() => {
-    const cv = ref.current!, g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)')
+    const cv = cap.current!, host = box.current!, g = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)')
     if (!g) return
-    const dust = grain([[24, 22, 20]]), clumps = Array.from({ length: 6 }, () => grain(Array.from({ length: 8 }, (_, i) => { const a = i * 0.8 + rnd(0, 0.7), d = i ? rnd(5, 12) : 0; return [24 + Math.cos(a) * d, 23 + Math.sin(a) * d * 0.8, i ? rnd(5, 9) : 14] })))
-    let W = 0, full: number[] = [], now: number[] = [], bits: Bit[] = [], id = 0, last = 0, idle = 0, prev: { x: number; y: number; t: number } | null = null
+    let W = 0, full: number[] = [], now: number[] = [], kinds: string[] = [], made = 0, frame = 0, prev: { x: number; y: number; t: number } | null = null
+    let wait: ReturnType<typeof setTimeout> | undefined, grow: ReturnType<typeof setInterval> | undefined
+    const free: HTMLElement[][] = [[], []] // hạt bụi, cục tuyết đã rơi xong để dùng lại
     const paint = () => {
-      g.clearRect(0, 0, W, TOP + FALL)
-      const line = new Path2D(), n = now.length
-      line.moveTo(0, TOP + 1.5)
-      now.forEach((h, i) => line.lineTo(i * STEP, TOP + 1.5 - h))
-      line.lineTo((n - 1) * STEP, TOP + 1.5); line.closePath()
-      const c = g.createLinearGradient(0, TOP - 10, 0, TOP + 2)
+      frame = 0
+      const line = new Path2D(), end = (now.length - 1) * STEP, c = g.createLinearGradient(0, TOP - 10, 0, TOP + 2)
+      line.moveTo(0, TOP + 1.5); now.forEach((h, i) => line.lineTo(i * STEP, TOP + 1.5 - h)); line.lineTo(end, TOP + 1.5); line.closePath()
       c.addColorStop(0, '#fff'); c.addColorStop(1, '#d6e2f1')
-      g.save(); g.shadowColor = 'rgb(30 50 90 / .3)'; g.shadowBlur = 3; g.shadowOffsetY = 1; g.fillStyle = c; g.fill(line); g.restore()
-      for (const b of bits) {
-        g.globalAlpha = Math.min(1, b.life * 2.5)
-        const r = b.r * 2.2
-        g.drawImage(b.k, b.x - r, b.y - r, r * 2, r * 2)
-      }
-      g.globalAlpha = 1
+      g.clearRect(0, 0, W, TOP + 4)
+      // Bóng mỏng: vẽ lệch xuống thay cho shadowBlur, vốn rất nặng trên iPhone
+      g.fillStyle = 'rgb(30 50 90 / .13)'; g.save(); g.translate(0, 1); g.fill(line); g.translate(0, 1); g.fill(line); g.restore()
+      g.fillStyle = c; g.fill(line); g.strokeStyle = 'rgb(30 50 90 / .1)'; g.lineWidth = 1; g.stroke(line)
     }
-    const tick = (at: number) => {
-      const dt = Math.min((at - last) / 1000, 0.05); last = at; idle += dt
-      for (const b of bits) {
-        // Bụi nhẹ bị không khí cản nhiều, cục to rơi nhanh
-        const drag = Math.exp(-dt * (3.4 - b.r * 0.7))
-        b.vx *= drag; b.vy = b.vy * drag + 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt
+    const redraw = () => { frame ||= requestAnimationFrame(paint) }
+    const drop = (x: number, y: number, vx: number, vy: number) => {
+      const big = Math.random() < 0.3 ? 1 : 0
+      let el = free[big].pop()
+      if (!el) {
+        if (made >= MAX) return
+        made++; kinds.length || (kinds = [grain([[24, 22, 20]]), ...Array.from({ length: 6 }, clump)])
+        el = document.createElement('b'); el.style.backgroundImage = kinds[big && 1 + (made % 6)]; host.append(el)
       }
-      bits = bits.filter((b) => b.life > 0 && b.y < TOP + FALL)
+      const r = big ? rnd(1.4, 3) : rnd(0.5, 1.4), drag = 3.4 - r * 0.7, life = rnd(0.65, 1.3), s = (r * 4.4) / 24, spin = big ? rnd(-120, 120) : 0
+      // Bụi nhẹ bị không khí cản nhiều, cục to rơi nhanh
+      const at = (t: number) => { const k = (1 - Math.exp(-drag * t)) / drag; return `translate(${x + vx * k + 4}px, ${y + (G / drag) * t + (vy - G / drag) * k + 52}px) rotate(${spin * t}deg) scale(${s})` }
+      const a = el.animate(Array.from({ length: SHOTS }, (_, i) => { const p = i / (SHOTS - 1); return { transform: at(p * life), opacity: Math.min(1, (1 - p) * 2.4) } }), life * 1000)
+      a.onfinish = () => { free[big].push(el!) }
+    }
+    const regrow = () => {
       let short = false
-      now = now.map((h, i) => { if (h >= full[i]) return h; short = true; return idle > 2.5 ? Math.min(full[i], h + dt * 0.8) : h })
-      paint()
-      // Chờ phủ lại thì ngủ, không vẽ
-      if (bits.length || (short && idle > 2.5)) id = requestAnimationFrame(tick)
-      else { id = 0; if (short) nap = setTimeout(() => { idle = 3; wake() }, 2500 - idle * 1000) }
+      now = now.map((h, i) => { const n = Math.min(full[i], h + 0.08); if (n < full[i]) short = true; return n })
+      redraw(); if (!short) clearInterval(grow)
     }
-    let nap = 0 as unknown as ReturnType<typeof setTimeout>
-    const wake = () => { clearTimeout(nap); if (!id) { last = performance.now(); id = requestAnimationFrame(tick) } }
     /** Gạt tuyết ở chỗ x, v là vận tốc tay */
     const brush = (x: number, vx: number, vy: number) => {
       let gone = 0
@@ -64,9 +64,10 @@ export function SnowCap() {
         const cut = now[i] * (1 - ((i * STEP - x) / 13) ** 2) * 0.85
         if (cut < 0.3) continue
         now[i] -= cut; gone += cut
-        for (let k = cut * 0.4; k > 0 && bits.length < 320; k--) if (Math.random() < k) bits.push({ x: i * STEP + rnd(-2, 2), y: TOP - rnd(0, now[i] + cut), vx: vx * rnd(0.1, 0.45) + rnd(-26, 26), vy: Math.min(0, vy * 0.2) - rnd(0, 70), ...(Math.random() < 0.22 ? { k: clumps[(Math.random() * 6) | 0], r: rnd(1.4, 3) } : { k: dust, r: rnd(0.5, 1.3) }), life: rnd(0.6, 1.3) })
+        for (let k = cut * 0.24; k > 0; k--) if (Math.random() < k) drop(i * STEP + rnd(-2, 2), TOP - rnd(0, now[i] + cut), vx * rnd(0.1, 0.45) + rnd(-26, 26), Math.min(0, vy * 0.2) - rnd(0, 70))
       }
-      if (gone) { idle = 0; wake() }
+      if (!gone) return
+      redraw(); clearInterval(grow); clearTimeout(wait); wait = setTimeout(() => { grow = setInterval(regrow, 100) }, 2500)
     }
     const move = (e: PointerEvent) => {
       if (still.matches) return
@@ -80,16 +81,16 @@ export function SnowCap() {
     const size = () => {
       const w = cv.clientWidth, d = Math.min(devicePixelRatio || 1, 2)
       if (w === W || !w) return
-      W = w; cv.width = w * d; cv.height = (TOP + FALL) * d; g.setTransform(d, 0, 0, d, 0, 0)
+      W = w; cv.width = w * d; cv.height = (TOP + 4) * d; g.setTransform(d, 0, 0, d, 0, 0)
       const a = rnd(0, 6), n = Math.floor(w / STEP) + 1
       // Mặt tuyết gợn nhẹ, hai đầu bo tròn
       full = Array.from({ length: n }, (_, i) => { const x = i * STEP, end = Math.min(1, x / 9, ((n - 1) * STEP - x) / 9); return (8.6 + Math.sin(x / 53 + a) * 1.9 + Math.sin(x / 21 + a * 2) * 0.8) * Math.sqrt(Math.max(0, 1 - (1 - end) ** 2)) })
-      now = [...full]; bits = []; paint()
+      now = [...full]; paint()
     }
     const ro = new ResizeObserver(size); ro.observe(cv)
     addEventListener('pointermove', move, { passive: true }); addEventListener('pointerdown', move, { passive: true })
-    return () => { ro.disconnect(); cancelAnimationFrame(id); clearTimeout(nap); removeEventListener('pointermove', move); removeEventListener('pointerdown', move) }
+    return () => { ro.disconnect(); cancelAnimationFrame(frame); clearTimeout(wait); clearInterval(grow); host.replaceChildren(); removeEventListener('pointermove', move); removeEventListener('pointerdown', move) }
   }, [])
   // Dải trong suốt nhận tay quẹt ngang; vuốt dọc vẫn cuộn trang như thường
-  return <><i className="brush" /><canvas ref={ref} className="snowcap" style={{ top: -TOP, height: TOP + FALL }} /></>
+  return <><i className="brush" /><canvas ref={cap} className="snowcap" /><span ref={box} className="bits" /></>
 }

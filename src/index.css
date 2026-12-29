@@ -172,7 +172,9 @@
   /* Nền động: nằm sau mọi thứ, không nhận chạm */
   .sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: linear-gradient(var(--sky1), var(--bg) 60%); }
   .sky > * { position: absolute; }
-  .sky canvas { inset: 0; width: 100%; height: 100%; color: var(--flake); }
+  .flake, .petal { position: absolute; left: 0; top: 0; color: var(--flake); will-change: transform; }
+  .flake { border-radius: 50%; background: radial-gradient(closest-side, currentColor, color-mix(in srgb, currentColor 80%, transparent) 35%, transparent); }
+  .petal { border-radius: 90% 12% 80% 30%; background: linear-gradient(135deg, #f6d5dd, #e39bb0); }
   .sky svg { inset: auto 0 0; width: 100%; height: min(42vh, 360px); }
   .sky i { width: 70vmax; height: 70vmax; border-radius: 50%; opacity: .6; background: radial-gradient(closest-side, var(--c), transparent); animation: drift 48s ease-in-out infinite alternate; }
   .sky i:nth-child(1) { --c: var(--mint); left: -22vmax; top: -30vmax; }
@@ -184,7 +186,10 @@
   .cow img { display: block; width: 100%; height: auto; }
   .ledge { position: relative; height: 9px; border-radius: 5px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
   .ledge > div { height: 100%; border-radius: 4px; background: var(--chart); transition: width .4s ease-out; }
-  .snowcap { position: absolute; left: -3px; z-index: 1; width: calc(100% + 6px); pointer-events: none; }
+  .snowcap { position: absolute; left: -3px; top: -16px; z-index: 1; width: calc(100% + 6px); height: 20px; pointer-events: none; }
+  /* Khung chứa hạt đang rụng, cắt ở mép trang để không làm trang rộng ra */
+  .bits { position: absolute; inset: -80px -16px -200px; z-index: 1; overflow: hidden; pointer-events: none; }
+  .bits b { position: absolute; left: 0; top: 0; width: 24px; height: 24px; opacity: 0; background: center / contain no-repeat; }
   .brush { position: absolute; inset: -14px 0; touch-action: pan-y; }
   @media (min-width: 600px) { .cow { width: 104px; } }
   /* Vào trang và mở mục: hiện nhẹ, không nhảy */

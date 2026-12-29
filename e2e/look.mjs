@@ -40,16 +40,16 @@ await Promise.all([
   (async () => { const p = await open('iphone', {}, '2027-02-06'); ok((await p.locator('.sky[data-backdrop=dao]').count()) === 1, 'Mùng 1 Tết tự đổi sang hoa đào') })(),
   (async () => { const p = await open('iphone', {}, '2026-07-01'); ok((await p.locator('.sky[data-backdrop=sang]').count()) === 1, 'Giữa năm là quầng sáng') })(),
   (async () => {
-    const p = await open('iphoneSE', {}, '2026-12-29'), px = () => p.evaluate(() => document.querySelector('.sky canvas').toDataURL())
-    const a = await px(); await p.clock.runFor(600); ok(a !== (await px()), 'Tuyết có chuyển động')
+    const p = await open('iphoneSE', {}, '2026-12-29'), px = () => p.evaluate(() => [...document.querySelectorAll('.flake')].slice(0, 20).map((x) => x.getBoundingClientRect().top.toFixed(2)).join())
+    const a = await px(); await p.waitForTimeout(400); ok(a !== (await px()), 'Tuyết có chuyển động')
     const r = await p.evaluate(() => { const q = (x) => document.querySelector(x).getBoundingClientRect(), cow = q('.cow'), bar = q('.ledge'), h = q('h1'); return { chan: Math.round(cow.bottom - bar.top), cachChu: Math.round(cow.left - h.right), wide: document.documentElement.scrollWidth - innerWidth } })
     ok(r.chan >= 0 && r.chan <= 9 && r.cachChu >= 0, `Bò tì đúng lên thanh tiến độ, không đè lời chào ${JSON.stringify(r)}`); ok(r.wide <= 0, 'Không tràn ngang')
   })(),
-  (async () => { const p = await open('iphone', { reducedMotion: 'reduce' }), px = () => p.evaluate(() => document.querySelector('.sky canvas')?.toDataURL()); await go(p, '/settings'); await p.getByLabel('Hình nền động').selectOption('bo'); await go(p, '/'); await p.waitForTimeout(300); const a = await px(); await p.waitForTimeout(400); ok(a && a === (await px()) && (await p.locator('.cow img').evaluate((x) => x.currentSrc)).includes('-still-'), 'Máy bật giảm chuyển động: nền và bò đứng yên') })(),
+  (async () => { const p = await open('iphone', { reducedMotion: 'reduce' }), px = () => p.evaluate(() => { const y = [...document.querySelectorAll('.flake')].map((x) => Math.round(x.getBoundingClientRect().top)); return new Set(y).size > 10 && y.join() }); await go(p, '/settings'); await p.getByLabel('Hình nền động').selectOption('bo'); await go(p, '/'); await p.waitForTimeout(300); const a = await px(); await p.waitForTimeout(400); ok(a && a === (await px()) && (await p.locator('.cow img').evaluate((x) => x.currentSrc)).includes('-still-'), 'Máy bật giảm chuyển động: nền và bò đứng yên') })(),
   ...['laptop', 'iphone'].map(async (d) => {
     const p = await open(d, {}), c = p.locator('.snowcap'), box = await p.locator('.ledge').boundingBox(), x0 = box.x + 20, x1 = box.x + box.width * 0.6, y = box.y - 3
     // Lượng tuyết còn trên thanh, và số điểm tuyết đang rơi bên dưới
-    const see = () => c.evaluate((v) => { const k = v.height / v.clientHeight, g = v.getContext('2d'), n = (a, b) => { const d = g.getImageData(0, a * k, v.width, (b - a) * k).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i] > 60; return s }; return [n(0, 16), n(28, 160)] })
+    const see = () => c.evaluate((v) => { const k = v.height / v.clientHeight, g = v.getContext('2d'), n = (a, b) => { const d = g.getImageData(0, a * k, v.width, (b - a) * k).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i] > 60; return s }; return [n(0, 16), document.querySelector('.bits').getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length] })
     await p.waitForTimeout(300); const [cap] = await see(); ok(cap > 0 && (await see())[1] === 0, d + ': tuyết phủ trên thanh, chưa đụng thì nằm yên')
     if (d === 'laptop') { await p.mouse.move(x0, y); await p.mouse.move(x1, y + 2, { steps: 14 }) } else {
       const t = await p.context().newCDPSession(p), at = (type, x, y) => t.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
