@@ -41,15 +41,16 @@ Sau đó mở `supabase/schedule.sql`, thay `<PROJECT_REF>` và chạy một l�
 
 Import thư mục này (Vercel tự nhận Vite) và đặt các biến trong `.env.example`. `vercel.json` đã lo phần định tuyến. Nơi khác cũng được, miễn là có HTTPS, trỏ mọi đường dẫn về `index.html`, và không cache `sw.js`.
 
-**4. Chọn Google Sheet (không bắt buộc)**
+**4. Xem Google Docs, Sheets (không bắt buộc)**
 
-Chưa làm bước này thì người dùng vẫn thêm được Sheet bằng cách dán link. Trong [Google Cloud Console](https://console.cloud.google.com), cùng một dự án:
+Chưa làm bước này thì người dùng vẫn thêm được tài liệu bằng cách dán link. App xin quyền `drive.readonly`: chỉ đọc, không sửa hay xoá được gì. Trong [Google Cloud Console](https://console.cloud.google.com), cùng một dự án:
 
-1. Bật *Google Picker API* và *Google Drive API*.
-2. Google Auth Platform: loại người dùng *External*, thêm quyền `.../auth/drive.file`, rồi *Publish app*.
-3. Tạo OAuth client loại *Web application*; Authorized redirect URIs: `https://<địa chỉ app>/sheets`. Không dùng tới client secret.
-4. Tạo API key, giới hạn theo trang web (`https://<địa chỉ app>/*`) và chỉ cho Google Picker API.
-5. Đặt `VITE_GOOGLE_CLIENT_ID` và `VITE_GOOGLE_API_KEY` rồi dựng lại.
+1. *APIs & Services*, *Library*: bật *Google Drive API*.
+2. *Google Auth Platform*: đặt tên app, email liên hệ, *Audience* là *External*. Ở *Data Access* thêm quyền `.../auth/drive.readonly`. Ở *Audience*, *Test users* thêm từng Gmail sẽ dùng.
+3. *Clients*, *Create client*, loại *Web application*. *Authorized redirect URIs*: `https://<địa chỉ app>/sheets`. Không dùng tới client secret.
+4. Đặt Client ID vào `VITE_GOOGLE_CLIENT_ID` rồi dựng lại.
+
+`drive.readonly` thuộc nhóm quyền hạn chế: chưa được Google xác minh thì chỉ dùng được tối đa 100 người và có màn hình cảnh báo. Mở cho mọi người thì phải [gửi Google xác minh](https://support.google.com/cloud/answer/13463817).
 
 **5. Trợ lý AI (không bắt buộc)**
 
@@ -75,6 +76,7 @@ npm run build && npm run preview           # rồi ở cửa sổ khác:
 node e2e/run.mjs [phone|pad|laptop|perf]   # thao tác thật, gồm chạm và 10.000 việc
 node e2e/files.mjs [iphoneSE|ipadDoc|laptop] # mở, sửa, tải về Excel, Word; xoá hàng loạt
 node e2e/sheets.mjs                        # link Google Sheets, Docs
+node e2e/drive.mjs                         # danh sách và xem Google Drive (chỉ đọc)
 node e2e/library.mjs; node e2e/review.mjs  # Thư viện, Ý tưởng, Mục tiêu; Review, Thống kê
 node e2e/slow.mjs                          # máy rất chậm, gõ xong đóng ngay vẫn còn chữ
 node e2e/shots.mjs                         # chụp 7 cỡ máy, đo tràn ngang, vùng chạm, cỡ chữ, axe

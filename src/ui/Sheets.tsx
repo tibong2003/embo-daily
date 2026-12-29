@@ -1,22 +1,25 @@
-import { File as FileIcon, Files, FileText, FolderOpen, Link2, Pencil, Pin, Plus, Search, Table2, Trash2 } from 'lucide-react'
+import { File as FileIcon, Files, FileText, FolderOpen, Pencil, Pin, Plus, Search, Table2, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
-import { addSheets, opened, remove, saveSheet, useLive, useProjectMap, useProjects, useSettings } from '../data/actions'
+import { addSheets, opened, remove, saveSheet, useLive, useProjectMap, useProjects } from '../data/actions'
 import { dropFile, listFiles, putFile, readFile, type FileMeta } from '../data/files'
-import { clearReturned, hasGoogle, pickSheets, returned } from '../data/google'
-import { store } from '../data/session'
+import { connected, hasGoogle } from '../data/google'
+import { hasServer, store } from '../data/session'
 import type { SheetDoc } from '../data/types'
 import { parseCsv } from '../lib/csv'
 import { dm, toDay } from '../lib/dates'
 import { t } from '../lib/i18n'
-import { cleanLink, docType, driveSearch, findSheets, isWeb, embedUrl, sortSheets } from '../lib/sheets'
+import { cleanLink, docType, driveSearch, findSheets, isWeb, sortSheets } from '../lib/sheets'
 import { Empty, Modal, ProjectChip } from './bits'
 import { fold } from '../lib/text'
 import { go, say, sheet } from './state'
-import { canEmbed, openDoc } from './View'
+import { DriveFiles } from './Drive'
+import { canView, openDoc } from './View'
 
 const DocIcon = ({ url, size }: { url: string; size: number }) => { const k = docType(url), I = k === 'sheet' ? Table2 : k === 'doc' ? FileText : FileIcon; return <I size={size} className="flex-none text-leaf" /> }
 /** Nhấp thường xem trong app nếu trình duyệt cho phép; ⌘/Ctrl hoặc nút giữa vẫn mở thẻ mới như link thường */
-const click = (s: SheetDoc) => (e: MouseEvent) => { if (canEmbed && embedUrl(s.url) && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); openDoc(s) } else opened(s.id) }
+const click = (s: SheetDoc) => (e: MouseEvent) => { if (canView(s.url) && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); openDoc(s) } else opened(s.id) }
+/** Danh sách Drive gắn với tài khoản đăng nhập nên bản không có máy chủ thì không có */
+const drive = hasGoogle && hasServer
 const MAX_FILE = 50e6
 
 function LocalFiles({ q }: { q: string }) {
@@ -64,35 +67,21 @@ function LocalFiles({ q }: { q: string }) {
 }
 
 export function Sheets() {
-  const all = useLive('sheet'), pm = useProjectMap(), cfg = useSettings(), [q, setQ] = useState(''), [busy, setBusy] = useState(false)
+  const all = useLive('sheet'), pm = useProjectMap(), [q, setQ] = useState('')
   const list = useMemo(() => sortSheets(findSheets(all.filter((s) => isWeb(s.url)), q, (id) => pm.get(id ?? '')?.name ?? '')), [all, q, pm])
   const paste = () => sheet.set({ type: 'sheet', id: null })
-  const pick = async () => {
-    setBusy(true)
-    try { const r = await pickSheets(cfg.lang); if (r === null) return; if (r.length) addSheets(r) }
-    catch (e) { console.warn(e); say(t('Không mở được cửa sổ của Google. Hãy kiểm tra mạng, hoặc bấm Dán link.'), undefined, 'error') }
-    setBusy(false)
-  }
-  // Vừa từ trang xin quyền của Google quay về
-  useEffect(() => {
-    const r = returned
-    clearReturned()
-    if (r === 'ok') pick()
-    if (r === 'denied') say(t('Google chưa cho phép. Bạn vẫn thêm được bằng cách dán link.'), undefined, 'error')
-  }, [])
-  useEffect(() => { const f = (e: PageTransitionEvent) => e.persisted && setBusy(false); addEventListener('pageshow', f); return () => removeEventListener('pageshow', f) }, [])
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="text-2xl font-extrabold">{t('Tài liệu')}</h1>
-      <p className="mb-4 text-sm text-mut">{t('Tìm, xem và sửa Google Sheets, Docs, Excel, Word ở một chỗ.')}</p>
+      <p className="mb-4 text-sm text-mut">{t('Xem Google Docs, Sheets; mở và sửa Excel, Word ở một chỗ.')}</p>
       <label className="relative mb-3 block"><Search size={18} className="absolute left-3 top-3.5 text-mut" /><input type="search" className="field pl-10!" aria-label={t('Tìm tài liệu')} placeholder={t('Tìm theo tên hoặc dự án')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
-      {q.trim() && <a className="btn mb-3 w-full" href={driveSearch(q)} target="_blank" rel="noopener noreferrer"><Search size={18} className="flex-none" /><span className="truncate">{t('Tìm “{q}” trong Google Drive', { q: q.trim() })}</span></a>}
+      {q.trim() && !connected() && <a className="btn mb-3 w-full" href={driveSearch(q)} target="_blank" rel="noopener noreferrer"><Search size={18} className="flex-none" /><span className="truncate">{t('Tìm “{q}” trong Google Drive', { q: q.trim() })}</span></a>}
       <LocalFiles q={q} />
-      <h2 className="font-bold">Google Sheets, Docs</h2>
+      {drive && <DriveFiles q={q} />}
+      <h2 className="font-bold">{drive ? t('Link đã lưu') : 'Google Sheets, Docs'}</h2>
       <p className="mb-2 text-sm text-mut">{t('Danh sách này có trên mọi máy của bạn.')}</p>
       <div className="mb-3 flex flex-wrap gap-2">
-        {hasGoogle ? <><button className="btn pri" disabled={busy} onClick={pick}><Plus size={18} />{t('Chọn từ Google')}</button><button className="btn" onClick={paste}><Link2 size={18} />{t('Dán link')}</button></>
-          : <button className="btn pri" onClick={paste}><Plus size={18} />{t('Thêm link Google')}</button>}
+        <button className={'btn ' + (drive ? '' : 'pri')} onClick={paste}><Plus size={18} />{t('Thêm link Google')}</button>
         {[['Google Sheets', 'https://sheets.new', Table2] as const, ['Google Docs', 'https://docs.new', FileText] as const].map(([n, u, I]) => <a key={u} className="btn" href={u} target="_blank" rel="noopener noreferrer" aria-label={t('Tạo trên Google') + ': ' + n}><Plus size={16} /><I size={18} />{n}</a>)}
       </div>
       {!all.length && !q.trim() && <Empty icon={<Files />} title={t('Chưa có link nào')}>{t('Thêm những tệp bạn mở thường xuyên để khỏi phải tìm lại trong Google Drive.')}</Empty>}

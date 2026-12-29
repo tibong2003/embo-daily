@@ -1,3 +1,4 @@
+import { driveQuery, sameEmail } from '../src/lib/drive'
 import { cleanLink, docType, findSheets, embedUrl, sameFile, sortSheets } from '../src/lib/sheets'
 import type { SheetDoc } from '../src/data/types'
 import { describe, expect, it } from 'vitest'
@@ -91,10 +92,10 @@ describe('bảng tính', () => {
     expect(sameFile(g, g + 'yz')).toBe(false)
     expect(sameFile('https://a.vn/1', 'https://a.vn/2')).toBe(false)
   })
-  it('mở tệp Google để sửa trong app, giữ đúng tài khoản; link khác thì không nhúng', () => {
+  it('khung Google chỉ để xem, giữ đúng tài khoản; link khác thì không nhúng', () => {
     const id = '1AbCdEfGhIjKlMnOpQrStUvWx'
-    expect(embedUrl(g + '/edit?usp=sharing#gid=3')).toBe(g + '/edit#gid=3')
-    expect(embedUrl(`https://docs.google.com/document/u/1/d/${id}/edit?resourcekey=0-ab`)).toBe(`https://docs.google.com/document/u/1/d/${id}/edit?resourcekey=0-ab`)
+    expect(embedUrl(g + '/edit?usp=sharing#gid=3')).toBe(g + '/preview#gid=3')
+    expect(embedUrl(`https://docs.google.com/document/u/1/d/${id}/edit?resourcekey=0-ab`)).toBe(`https://docs.google.com/document/u/1/d/${id}/preview?resourcekey=0-ab`)
     expect(embedUrl(`https://drive.google.com/file/d/${id}/view`)).toBe(`https://drive.google.com/file/d/${id}/preview`)
     for (const x of ['https://a.vn/x', `https://docs.google.com.ke-gian.vn/document/d/${id}/edit`, `https://drive.google.com/drive/folders/${id}`]) expect(embedUrl(x)).toBeNull()
     expect([g, `https://docs.google.com/document/d/${id}`, 'https://a.vn/'].map(docType)).toEqual(['sheet', 'doc', 'other'])
@@ -103,5 +104,17 @@ describe('bảng tính', () => {
     const a = [S({ name: 'Cũ', openedAt: '2026-01-02' }), S({ name: 'Mới', openedAt: '2026-03-01' }), S({ name: 'Ghim', pinned: true }), S({ name: 'Đăng bài', createdAt: '2026-02-01', projectId: 'p' })]
     expect(sortSheets(a).map((x) => x.name)).toEqual(['Ghim', 'Mới', 'Đăng bài', 'Cũ'])
     expect(findSheets(a, 'coffee dang', (id) => (id ? 'Coffee | Social' : '')).map((x) => x.name)).toEqual(['Đăng bài'])
+  })
+})
+
+describe('Google Drive chỉ đọc', () => {
+  it('câu tìm chỉ lấy Docs, Sheets, và chữ người dùng gõ không phá được câu', () => {
+    expect(driveQuery('')).toBe("(mimeType='application/vnd.google-apps.document' or mimeType='application/vnd.google-apps.spreadsheet') and trashed=false")
+    expect(driveQuery(" kế  hoạch' or '\\ ")).toMatch(/ and name contains 'kế' and name contains 'hoạch\\'' and name contains 'or' and name contains '\\'\\\\'$/)
+  })
+  it('nhận ra cùng một hộp Gmail', () => {
+    expect(sameEmail('An.Nguyen@gmail.com', 'annguyen+app@googlemail.com')).toBe(true)
+    expect(sameEmail('a.b@cty.vn', 'ab@cty.vn')).toBe(false)
+    expect(sameEmail('a@gmail.com', 'b@gmail.com')).toBe(false)
   })
 })

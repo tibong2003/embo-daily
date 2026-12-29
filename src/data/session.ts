@@ -117,14 +117,14 @@ export async function signOut(o: { wipe: boolean }) {
   await sb.removeAllChannels()
   await sb.auth.signOut({ scope: 'local' }).catch(() => {})
   await use(null)
-  if (o.wipe) { await new Store(s.name, true).wipe(); if (account) ls.del('embo-daily:cal:' + account.id) }
+  if (o.wipe) { await new Store(s.name, true).wipe(); if (account) { ls.del('embo-daily:cal:' + account.id); ls.del('embo-daily:drive:' + account.id) } }
   return true
 }
 export async function deleteAccount() {
   const { error } = await (await supabase()).rpc('delete_account')
   if (error) throw error
   const { store: s, account } = session.get()!
-  ls.del(SAVED); ls.del('embo-daily:cal:' + account?.id)
+  ls.del(SAVED); ls.del('embo-daily:cal:' + account?.id); ls.del('embo-daily:drive:' + account?.id)
   syncer?.stop(); syncer = null
   const sb = await supabase()
   await sb.removeAllChannels()

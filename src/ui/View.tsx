@@ -1,14 +1,17 @@
 import { ArrowLeft, Download, ExternalLink, History, Search } from 'lucide-react'
 import { Component, lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { opened, useAll } from '../data/actions'
-import { putFile, readFile, renameFile, saveFile, touchFile } from '../data/files'
+import { putFile, readFile, renameFile, saveFile, saving, touchFile } from '../data/files'
+import { connected, DriveError, driveFile, exportFile, type DriveFile } from '../data/google'
 import { store } from '../data/session'
 import { t } from '../lib/i18n'
-import { isWeb, embedUrl } from '../lib/sheets'
+import { DOC, docPage, SHEET } from '../lib/drive'
+import { docType, embedUrl, fileId, isWeb } from '../lib/sheets'
 import { fold } from '../lib/text'
 import type { Doc } from '../lib/worddoc'
 import type { Book } from '../lib/workbook'
 import type { Sheet } from '../lib/xlsx'
+import { Ask, linkOf, SETUP } from './Drive'
 import { go, say, useRoute } from './state'
 
 type Body = { book: Book } | { doc: Doc } | { grid: Sheet[] } | { error: string } | null
@@ -17,10 +20,10 @@ const TOUCH = matchMedia('(pointer: coarse)').matches
 /** Bảng lớn hơn mức này thì chỉ xem, sửa trên trình duyệt sẽ giật */
 const MAX_CELLS = 120e3
 
-/** Mở và sửa tài liệu ngay trong app: Google trong khung nhúng, Excel và Word trên máy. Không tạo việc nào. */
+/** Mở và sửa tài liệu ngay trong app: Google chỉ xem, Excel và Word trên máy thì sửa được. Không tạo việc nào. */
 export function View() {
-  const { q } = useRoute(), doc = q.get('doc'), file = q.get('file')
-  return doc ? <GoogleView key={doc} id={doc} /> : <FileView key={file} id={file ?? ''} />
+  const { q } = useRoute(), doc = q.get('doc'), file = q.get('file'), g = q.get('g')
+  return g ? <DriveView key={g} id={g} back={'/view?g=' + encodeURIComponent(g)} /> : doc ? <GoogleView key={doc} id={doc} /> : <FileView key={file} id={file ?? ''} />
 }
 const Frame = ({ title, sub, right, rename, children }: { title: string; sub?: string; right?: ReactNode; rename?: (name: string) => void; children: ReactNode }) => {
   useEffect(() => {
@@ -43,9 +46,42 @@ const Frame = ({ title, sub, right, rename, children }: { title: string; sub?: s
 function GoogleView({ id }: { id: string }) {
   const s = useAll('sheet').find((x) => x.id === id), src = s && isWeb(s.url) ? embedUrl(s.url) : null
   if (!s || !src) return <Frame title={s?.name ?? ''}><p className="py-8 text-center text-mut">{t('Không còn tài liệu này.')}</p></Frame>
+  if (inDrive(s.url)) return <DriveView id={fileId(s.url)!} back={'/view?doc=' + id} saved={s} />
   return (
-    <Frame title={s.name} sub={t('Sửa ở đây là sửa thẳng trên Google. Khung trống hoặc đòi đăng nhập? Bấm Mở bằng Google.')} right={<a className="btn flex-none px-3! text-sm!" href={s.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('Mở bằng Google')}</a>}>
-      <iframe className="min-h-0 w-full flex-1 rounded-xl border border-line bg-white" title={s.name} src={src} allow="fullscreen; clipboard-read; clipboard-write" />
+    <Frame title={s.name} sub={t('Chỉ xem. Khung trống hoặc đòi đăng nhập? Bấm Mở bằng Google.')} right={<Out url={s.url} />}>
+      <iframe className="min-h-0 w-full flex-1 rounded-xl border border-line bg-white" title={s.name} src={src} allow="fullscreen" />
+    </Frame>
+  )
+}
+
+const Out = ({ url }: { url: string }) => <a className="btn flex-none px-3! text-sm!" href={url} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} />{t('Mở bằng Google')}</a>
+/** Nội dung lấy thẳng từ Google bằng quyền chỉ đọc nên xem được cả trên iPhone, iPad. Không lưu lại trên máy. */
+function DriveView({ id, back, saved }: { id: string; back: string; saved?: { name: string; url: string } }) {
+  const [f, setF] = useState<DriveFile | null>(null), [body, setBody] = useState<Body | { html: string }>(null), [err, setErr] = useState<DriveError | null>(null), [n, setN] = useState(0)
+  useEffect(() => {
+    let live = true
+    setBody(null); setErr(null)
+    ;(async () => {
+      try {
+        const x = await driveFile(id, back)
+        if (!live) return
+        setF(x)
+        if (x.mimeType !== DOC && x.mimeType !== SHEET) throw new DriveError('gone')
+        const r = await exportFile(id, x.mimeType === DOC ? 'text/html' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        const b = x.mimeType === DOC ? { html: docPage(await r.text()) } : await parse('x.xlsx', await r.arrayBuffer())
+        if (live) setBody(b)
+      } catch (e) { console.warn(e); if (live) setErr(e instanceof DriveError ? e : new DriveError(e === 'big' ? 'big' : 'net')) }
+    })()
+    return () => { live = false }
+  }, [id, n])
+  const url = saved?.url ?? (f ? linkOf(f) : null), name = f?.name ?? saved?.name ?? ''
+  return (
+    <Frame title={name} sub={body ? 'html' in body ? t('Chỉ xem') : t('Chỉ xem. Biểu đồ và ảnh không hiện ở đây, bấm Mở bằng Google để xem.') : ''} right={url && <Out url={url} />}>
+      {err && err.why !== 'moving' ? ['need', 'denied', 'other'].includes(err.why) ? <Ask e={err} back={back} />
+        : <div className="py-8 text-center" role="alert"><p>{err.why === 'gone' ? t('Tài khoản đang kết nối không mở được tệp này. Tệp có thể đã bị xoá hoặc thuộc tài khoản khác.') : err.why === 'big' ? t('Tệp quá lớn để xem ở đây. Hãy bấm Mở bằng Google.') : err.why === 'setup' ? t(SETUP) : t('Chưa tải được tệp từ Google. Hãy kiểm tra mạng.')}</p>{err.why === 'net' && <button className="btn mx-auto mt-3" onClick={() => setN(n + 1)}>{t('Thử lại')}</button>}</div>
+        : !body ? <p className="py-8 text-center text-mut" role="status">{t('Đang mở…')}</p>
+        : 'html' in body ? <iframe className="min-h-0 w-full flex-1 rounded-xl border border-line bg-white" title={name} srcDoc={body.html} sandbox="allow-popups allow-popups-to-escape-sandbox" />
+        : <Suspense fallback={<p className="py-8 text-center text-mut" role="status">{t('Đang mở…')}</p>}>{'book' in body ? <Guard retry={() => setN(n + 1)}><SheetEditor book={body.book} /></Guard> : 'grid' in body ? <Grid sheets={body.grid} view /> : null}</Suspense>}
     </Frame>
   )
 }
@@ -65,13 +101,15 @@ function FileView({ id }: { id: string }) {
   /** Ghi các thay đổi đang chờ xuống máy; lần ghi trước xong mới tới lần sau */
   const flush = () => {
     clearTimeout(timer.current)
-    return (going.current = going.current.then(async () => {
+    going.current = going.current.then(async () => {
       const f = make.current
       if (!f) return
       make.current = null
       try { const u = f(); await saveFile(at, id, u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength)); if (!make.current) setState('saved'); setEdited(true) }
       catch (e) { console.error(e); make.current ??= f; setState('fail') }
-    }))
+    })
+    saving(going.current)
+    return going.current
   }
   const change = (f: () => Uint8Array<ArrayBuffer>) => { make.current = f; setState('wait'); clearTimeout(timer.current); timer.current = window.setTimeout(flush, 1200) }
   useEffect(() => {
@@ -131,7 +169,7 @@ async function parse(name: string, buf: ArrayBuffer): Promise<Body> {
 }
 
 const col = (i: number): string => (i > 25 ? col(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26))
-function Grid({ sheets }: { sheets: Sheet[] }) {
+function Grid({ sheets, view }: { sheets: Sheet[]; view?: boolean }) {
   const [tab, setTab] = useState(0), [q, setQ] = useState(''), [n, setN] = useState(200), dq = useDeferredValue(q), s = sheets[tab]
   const w = useMemo(() => (s?.rows ?? []).reduce((m, r) => { let i = r.length; while (i > m && !r[i - 1]?.trim()) i--; return Math.max(m, i) }, 0), [s])
   const rows = useMemo(() => { const words = fold(dq).split(/\s+/).filter(Boolean), all = (s?.rows ?? []).map((r, i) => ({ r, n: s.at?.[i] ?? i + 1 })); return words.length ? all.filter(({ r }) => { const h = fold(r.join(' ')); return words.every((x) => h.includes(x)) }) : all }, [s, dq])
@@ -148,14 +186,17 @@ function Grid({ sheets }: { sheets: Sheet[] }) {
         {!rows.length && <p className="p-6 text-center text-mut">{t('Không có dòng nào khớp.')}</p>}
         {rows.length > n && <button className="btn m-3" onClick={() => setN(n + 500)}>{t('Hiện thêm {n} dòng', { n: Math.min(500, rows.length - n) })}</button>}
       </div>
-      <p className="mt-2 text-xs text-mut">{t('Bảng này quá lớn hoặc quá cũ nên chỉ xem được chữ và số, chưa sửa được ở đây.')}</p>
+      <p className="mt-2 text-xs text-mut">{view ? t('Bảng này quá lớn nên chỉ hiện chữ và số.') : t('Bảng này quá lớn hoặc quá cũ nên chỉ xem được chữ và số, chưa sửa được ở đây.')}</p>
     </>
   )
 }
 
-/** Safari và Firefox chặn đăng nhập Google trong khung nhúng nên mở thẳng bằng Google; trình duyệt nhân Chromium thì mở và sửa trong app. */
-export const canEmbed = 'userAgentData' in navigator && !/iPad|iPhone|iPod/.test(navigator.userAgent)
+/** Đã kết nối Google thì Docs, Sheets lấy qua quyền chỉ đọc, trình duyệt nào cũng xem được. */
+const inDrive = (url: string) => connected() && docType(url) !== 'other' && !!fileId(url)
+/** Chưa kết nối: Safari và Firefox chặn đăng nhập Google trong khung nhúng nên mở thẳng bằng Google; trình duyệt nhân Chromium thì xem trong khung. */
+const canEmbed = 'userAgentData' in navigator && !/iPad|iPhone|iPod/.test(navigator.userAgent)
+export const canView = (url: string) => inDrive(url) || (canEmbed && !!embedUrl(url))
 export function openDoc(s: { id: string; url: string }) {
   opened(s.id)
-  if (canEmbed && embedUrl(s.url)) go('/view?doc=' + s.id); else window.open(s.url, '_blank', 'noopener')
+  if (canView(s.url)) go('/view?doc=' + s.id); else window.open(s.url, '_blank', 'noopener')
 }

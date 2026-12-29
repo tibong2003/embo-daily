@@ -23,7 +23,7 @@ const TOOLS = ['undo', 'redo', 'format-painter', 'clear-format', '|', 'bold', 'i
 const CELL = ['copy', 'paste', '|', 'insert-row', 'insert-column', 'delete-row', 'delete-column', 'hide-row', 'hide-column', 'set-row-height', 'set-column-width', '|', 'clear', 'orderAZ', 'orderZA', 'filter', 'link']
 const HEAD = ['copy', 'paste', '|', 'insert-row', 'insert-column', 'delete-row', 'delete-column', 'hide-row', 'hide-column', 'set-row-height', 'set-column-width', '|', 'clear', 'orderAZ', 'orderZA']
 
-export default function SheetEditor({ book, change }: { book: Book; change: (make: () => Uint8Array<ArrayBuffer>) => void }) {
+export default function SheetEditor({ book, change }: { book: Book; /** không có: chỉ xem */ change?: (make: () => Uint8Array<ArrayBuffer>) => void }) {
   const data = useMemo(() => structuredClone(book.sheets).map((s) => ({ ...s, luckysheet_select_save: [{ row: [0, 0], column: [0, 0] }] })), [book]), api = useRef<WorkbookInstance>(null), ready = useRef(false), last = useRef<unknown[]>([]), moves = useRef<Move[]>([]), box = useRef<HTMLDivElement>(null)
   useMemo(() => {
     const L = locale({ lang: 'en' } as never) as unknown as { fontarray: string[]; defaultFmt: () => unknown }
@@ -45,7 +45,7 @@ export default function SheetEditor({ book, change }: { book: Book; change: (mak
   const onChange = useCallback((d: Sheet[]) => {
     const now = d.flatMap(sig), same = now.length === last.current.length && now.every((x, i) => Object.is(x, last.current[i]))
     last.current = now
-    if (ready.current && !same) emit.current(() => writeBook(book, d, [...moves.current]))
+    if (ready.current && !same) emit.current?.(() => writeBook(book, d, [...moves.current]))
   }, [book])
   const onOp = useCallback((ops: Op[]) => {
     for (const { op, value: v } of ops) if (op === 'insertRowCol') moves.current.push({ id: v.id, type: v.type, at: v.direction === 'lefttop' ? v.index : v.index + 1, n: v.count }); else if (op === 'deleteRowCol') moves.current.push({ id: v.id, type: v.type, at: v.start, n: v.start - v.end - 1 })
@@ -62,6 +62,7 @@ export default function SheetEditor({ book, change }: { book: Book; change: (mak
       const twice = ev.timeStamp - tap.t < 400 && Math.hypot(p.clientX - tap.x, p.clientY - tap.y) < 24
       tap = twice ? { t: 0, x: 0, y: 0 } : { t: ev.timeStamp, x: p.clientX, y: p.clientY }
       const i = input()
+      if (!emit.current) return i?.setAttribute('inputmode', 'none')
       if (!twice) { if (document.activeElement !== i || i?.inputMode !== 'text') i?.setAttribute('inputmode', 'none'); return }
       ev.preventDefault()
       if (i) { i.setAttribute('inputmode', 'text'); i.blur(); i.focus() }
@@ -75,7 +76,7 @@ export default function SheetEditor({ book, change }: { book: Book; change: (mak
   }, [])
   return (
     <div className="sheet-editor" ref={box}>
-      <Workbook ref={api} data={data} lang="en" currency="₫" defaultFontSize={book.font.size} toolbarItems={TOOLS} cellContextMenu={CELL} headerContextMenu={HEAD} hooks={hooks}
+      <Workbook ref={api} data={data} lang="en" currency="₫" defaultFontSize={book.font.size} allowEdit={!!change} showToolbar={!!change} toolbarItems={TOOLS} cellContextMenu={change ? CELL : ['copy']} headerContextMenu={change ? HEAD : ['copy']} sheetTabContextMenu={change ? undefined : []} hooks={hooks}
         onChange={onChange} onOp={onOp} />
     </div>
   )

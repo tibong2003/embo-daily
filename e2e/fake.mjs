@@ -18,10 +18,10 @@ export function fakeServer(extra = {}) {
     return send(p.startsWith('/rest/') ? [] : {})
   }
   const put = (type, id, data) => rows.set(type + '|' + id, { type, id, data, clocks: {}, purged: false, rev: ++rev })
-  return { rows, user, put, async open(b, name, base) {
-    const c = await ctxOf(b, name)
+  return { rows, user, put, async open(b, name, base, extra) {
+    const c = await ctxOf(b, name, extra)
     await c.route('https://fake.supabase.co/**', handle); await c.routeWebSocket(/fake\.supabase\.co/, () => {})
-    await c.addInitScript(([user, token, exp]) => { localStorage.setItem('embo-daily:account', JSON.stringify({ id: user.id, email: user.email })); localStorage.setItem('sb-fake-auth-token', JSON.stringify({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 864000, expires_at: exp, user })) }, [user, token, exp])
+    await c.addInitScript(([user, token, exp]) => { if (window !== top) return; localStorage.setItem('embo-daily:account', JSON.stringify({ id: user.id, email: user.email })); localStorage.setItem('sb-fake-auth-token', JSON.stringify({ access_token: token, refresh_token: 'r', token_type: 'bearer', expires_in: 864000, expires_at: exp, user })) }, [user, token, exp])
     const p = await c.newPage(); p.setDefaultTimeout(8000); await p.goto(base); await p.locator('main').waitFor(); return p
   } }
 }

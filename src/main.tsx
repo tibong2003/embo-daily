@@ -14,7 +14,8 @@ import { App } from './ui/App'
 import { go, say } from './ui/state'
 import { useEffect } from 'react'
 
-if (!PREVIEW) readReturn()
+const back = PREVIEW ? null : readReturn()
+if (back) go(back, true)
 document.documentElement.dataset.theme = ls.get('embo-daily:dark') ? 'dark' : 'light'
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); (window as any).__install = e })
 // Bàn phím ảo của iOS đè lên trang; đẩy các tấm trượt lên trên nó

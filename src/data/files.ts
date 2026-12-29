@@ -36,3 +36,8 @@ export async function moveFiles(from: string, to: string) {
     await a.delete()
   } finally { a.close(); b.close() }
 }
+
+// Lần ghi tệp gần nhất, để chỗ nào sắp rời trang đợi được cho xong
+let last: Promise<unknown> = Promise.resolve()
+export const saving = (p: Promise<unknown>) => { last = p.catch(() => {}) }
+export const filesSaved = () => last
