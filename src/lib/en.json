@@ -883,5 +883,8 @@
 "Lịch theo giờ": "Hourly schedule",
 "{n} cuộc hẹn": "{n} events",
 "Sửa, xoá": "Edit, delete",
-"Sửa hoặc xoá {x}": "Edit or delete {x}"
+"Sửa hoặc xoá {x}": "Edit or delete {x}",
+"Biết ngay hôm nay làm gì. Đăng nhập để dùng cùng dữ liệu trên iPhone, iPad và laptop.": "Know what to do today. Sign in to use the same data on iPhone, iPad and laptop.",
+"Dùng thử, chưa cần tài khoản": "Try it without an account",
+"Dữ liệu chỉ nằm trên máy này. Đăng nhập sau vẫn mang theo được.": "Your data stays on this device. You can still bring it along when you sign in later."
 }

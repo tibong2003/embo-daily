@@ -1,10 +1,10 @@
 import { ls } from '../lib/storage'
 import { DndContext, DragOverlay, MouseSensor, pointerWithin, rectIntersection, TouchSensor, useDroppable, useSensor, useSensors, type CollisionDetection, type DragEndEvent } from '@dnd-kit/core'
-import { CalendarDays, Check, CheckCheck, Ellipsis, Plus, Search, Settings2, Trash2, X } from 'lucide-react'
+import { CalendarDays, Check, CheckCheck, Ellipsis, LogIn, Plus, Search, Settings2, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { editTasks, planFor, moveTo, postpone, setDone, setStatus, trash, useNow, useProjects, useSettings } from '../data/actions'
-import { session, store } from '../data/session'
+import { hasServer, session, store } from '../data/session'
 import { DEFAULT_STATUSES, type Priority, type StatusKind } from '../data/types'
 import { addDays, dm, dow, weekStart } from '../lib/dates'
 import { setLang, t } from '../lib/i18n'
@@ -31,6 +31,7 @@ import { SheetForm, Sheets } from './Sheets'
 import { View } from './View'
 import { dragging, go, openTask, picked, picking, route, setQuery, sheet, toast, unpick, useRoute } from './state'
 import { readShare } from '../lib/share'
+import { Start, useGate } from './Start'
 import { togglePick } from './TaskRow'
 import { PlanSheet, Today } from './Today'
 
@@ -41,12 +42,13 @@ const openQuick = () => {
 }
 
 function Side() {
-  const { path, q } = useRoute(), projects = useProjects(), n = useInbox().length, items = navOf(useSettings()), here = moduleOf(path)
+  const { path, q } = useRoute(), s = session.use()!, projects = useProjects(), n = useInbox().length, items = navOf(useSettings()), here = moduleOf(path)
   const nav = (to: string, icon: ReactNode, label: string, on: boolean, badge?: number) => (
     <button className="nav relative flex-none" aria-current={on ? 'page' : undefined} aria-label={label} title={label} onClick={() => go(to)}>{icon}<span className="lbl flex-1">{label}</span>{!!badge && <span className="lbl text-xs">{badge}</span>}{!!badge && <span className="rail absolute right-1 top-1.5 size-2.5 rounded-full bg-pink" />}</button>)
   return (
     <nav className="side" aria-label={t('Điều hướng')}>
       <div className="brand mb-2 flex flex-none items-center gap-2.5 text-lg font-extrabold"><img src="/icon-192.png" alt="" width="32" height="32" className="rounded-lg" /><span className="lbl">Embo Daily</span></div>
+      {hasServer && (!s.account || s.needLogin) && <div className="wide flex-none"><button className="nav login w-full" onClick={() => sheet.set({ type: 'auth' })}><LogIn size={20} />{t('Đăng nhập')}</button></div>}
       <button className="nav add flex-none" aria-label={t('Thêm việc')} title={t('Thêm việc')} onClick={openQuick}><Plus size={20} /><span className="lbl">{t('Thêm việc')}</span></button>
       <button className="nav flex-none" aria-label={t('Tìm…')} title={t('Tìm…')} onClick={() => sheet.set({ type: 'palette' })}><Search size={20} /><span className="lbl flex-1">{t('Tìm…')}</span><span className="lbl text-xs text-mut">⌘K</span></button>
       {items.map((m) => <Fragment key={m.id}>{nav(m.path, m.icon, t(m.label), here === m && !(m.id === 'plan' && q.get('project')), m.id === 'inbox' ? n : 0)}</Fragment>)}
@@ -167,7 +169,7 @@ function useKeys() {
 const collide: CollisionDetection = (a) => { const p = pointerWithin(a); return p.length ? p : a.pointerCoordinates ? [] : rectIntersection(a) }
 
 export function App() {
-  const { path, q } = useRoute(), cfg = useSettings(), sh = sheet.use(), tt = toast.use(), drag = dragging.use(), s = session.use()!, main = useRef<HTMLElement>(null)
+  const { path, q } = useRoute(), cfg = useSettings(), sh = sheet.use(), tt = toast.use(), drag = dragging.use(), s = session.use()!, main = useRef<HTMLElement>(null), gate = useGate()
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 6 } }), useSensor(TouchSensor, { activationConstraint: { delay: 320, tolerance: 8 } }))
   useKeys(); useRemember()
   setLang(cfg.lang)
@@ -199,7 +201,7 @@ export function App() {
   return (
     <DndContext sensors={sensors} collisionDetection={collide} autoScroll={{ threshold: { x: 0.12, y: 0.12 } }}
       onDragStart={(e) => { const id = e.active.data.current!.task as string, p = picked.get(); dragging.set(p.has(id) ? [...p] : [id]); navigator.vibrate?.(10) }} onDragCancel={() => dragging.set(null)} onDragEnd={end}>
-      <div className="shell" data-wide={path === '/view' || undefined} key={s.store.name + cfg.lang}>
+      {gate ? <Start /> : <div className="shell" data-wide={path === '/view' || undefined} key={s.store.name + cfg.lang}>
         <Side />
         <main ref={main} className="page">
           {s.needLogin && <button className="mb-3 w-full rounded-xl bg-yellow px-4 py-3 text-sm font-semibold" onClick={() => sheet.set({ type: 'auth' })}>{t('Phiên đăng nhập đã hết. Dữ liệu vẫn an toàn trên máy; chạm để đăng nhập lại.')}</button>}
@@ -208,7 +210,7 @@ export function App() {
         </main>
         <Detail />
         <Tabs />
-      </div>
+      </div>}
       <BulkBar />
       <DragOverlay dropAnimation={null}>{drag && <div className="tcard max-w-60 rotate-2 shadow-xl"><b className="text-sm">{store().get('task', drag[0])?.title}</b>{drag.length > 1 && <span className="chip ml-2 bg-mint">+{drag.length - 1}</span>}</div>}</DragOverlay>
       {sh?.type === 'quick' && <QuickAdd preset={sh.preset} />}
