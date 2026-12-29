@@ -13,5 +13,6 @@ await shot('icon-192', 192, svg); await shot('icon-512', 512, svg)
 const full = svg.replace(' rx="112"', '')
 await shot('apple-touch-icon', 180, full, '#1e5b3e')
 await shot('maskable-512', 512, full.replace('viewBox="0 0 512 512"', 'viewBox="-64 -64 640 640"'), '#1e5b3e')
-await shot('badge', 96, svg.replace(/<rect[^>]*>/, '').replace('#ff8fab', '#fff'))
+// Android chỉ lấy hình bóng một màu cho biểu tượng nhỏ trên thanh trạng thái: mặt bò, khoét mắt và mũi
+await shot('badge', 96, `<svg viewBox="16 56 480 480"><path fill="#fff" fill-rule="evenodd" d="M256 104c-96 0-156 58-156 146 0 112 62 186 156 186s156-74 156-186c0-88-60-146-156-146zM140 234a34 34 0 1 0 68 0 34 34 0 1 0-68 0zM304 234a34 34 0 1 0 68 0 34 34 0 1 0-68 0zM190 352a20 26 0 1 0 40 0 20 26 0 1 0-40 0zM282 352a20 26 0 1 0 40 0 20 26 0 1 0-40 0z"/><path fill="#fff" d="M152 128c-24-14-30-34-22-58 26 4 46 16 58 38zM360 128c24-14 30-34 22-58-26 4-46 16-58 38zM106 176c-28-20-62-16-80 10 12 36 44 50 74 40zM406 176c28-20 62-16 80 10-12 36-44 50-74 40z"/></svg>`)
 await b.close()
