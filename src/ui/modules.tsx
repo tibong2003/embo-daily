@@ -17,7 +17,7 @@ export const MODULES: Module[] = [
   { id: 'review', path: '/review', label: 'Review tuần', icon: <NotebookPen size={22} /> },
   { id: 'stats', path: '/stats', label: 'Thống kê', icon: <BarChart3 size={22} /> },
 ]
-export const NAV = ['today', 'plan', 'habits', 'inbox', 'projects', 'sheets']
+export const NAV = ['today', 'sheets', 'plan', 'habits', 'inbox', 'projects']
 const by = new Map(MODULES.map((m) => [m.id, m]))
 /** Các mục đang nằm trên thanh. Hôm nay luôn có mặt. */
 export function navOf(s: Settings): Module[] {

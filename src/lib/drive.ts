@@ -1,6 +1,6 @@
 export const DOC = 'application/vnd.google-apps.document', SHEET = 'application/vnd.google-apps.spreadsheet'
-/** Chỉ Google Docs và Sheets, không lấy tệp trong thùng rác; q là phần tên người dùng gõ */
-export const driveQuery = (q: string) => `(mimeType='${DOC}' or mimeType='${SHEET}') and trashed=false` + q.trim().split(/\s+/).filter(Boolean).slice(0, 8).map((w) => ` and name contains '${w.replace(/[\\']/g, '\\$&')}'`).join('')
+/** Chỉ Google Docs và Sheets (hoặc một trong hai), không lấy tệp trong thùng rác; q là phần tên người dùng gõ */
+export const driveQuery = (q: string, only?: string) => (only ? `mimeType='${only}'` : `(mimeType='${DOC}' or mimeType='${SHEET}')`) + ' and trashed=false' + q.trim().split(/\s+/).filter(Boolean).slice(0, 8).map((w) => ` and name contains '${w.replace(/[\\']/g, '\\$&')}'`).join('')
 /** Gmail coi a.b@gmail.com, ab@gmail.com và ab+x@gmail.com là một */
 const plain = (s: string) => { const [a, d = ''] = s.trim().toLowerCase().split('@'); return /^(gmail|googlemail)\.com$/.test(d) ? a.replace(/\+.*$/, '').replace(/\./g, '') + '@gmail.com' : a + '@' + d }
 export const sameEmail = (a: string, b: string) => plain(a) === plain(b)

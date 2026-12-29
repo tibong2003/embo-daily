@@ -81,9 +81,9 @@ async function ready(back: string) {
   if (token) token.ok = true
 }
 const ALL = { supportsAllDrives: 'true' }, FIELDS = 'id,name,mimeType,modifiedTime,ownedByMe,webViewLink'
-export async function listDrive(q: string, page?: string): Promise<{ files: DriveFile[]; next?: string }> {
+export async function listDrive(q: string, only?: string, page?: string): Promise<{ files: DriveFile[]; next?: string }> {
   await ready(PATH)
-  const r = await (await call('files', { q: driveQuery(q), orderBy: 'recency desc', pageSize: '50', fields: `nextPageToken,files(${FIELDS})`, includeItemsFromAllDrives: 'true', ...ALL, ...(page && { pageToken: page }) })).json()
+  const r = await (await call('files', { q: driveQuery(q, only), orderBy: 'recency desc', pageSize: '50', fields: `nextPageToken,files(${FIELDS})`, includeItemsFromAllDrives: 'true', ...ALL, ...(page && { pageToken: page }) })).json()
   return { files: r.files ?? [], next: r.nextPageToken }
 }
 export async function driveFile(id: string, back: string): Promise<DriveFile> {

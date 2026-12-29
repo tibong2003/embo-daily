@@ -27,7 +27,7 @@ async function google(c) {
     if (g.fail) return send({ error: { errors: [{ reason: g.fail[1] }] } }, g.fail[0])
     const p = u.pathname.replace('/drive/v3/', '')
     if (p === 'about') return send({ user: { emailAddress: g.email } })
-    if (p === 'files') { const w = [...u.searchParams.get('q').matchAll(/name contains '([^']+)'/g)].map((m) => m[1].toLowerCase()), all = FILES.filter((f) => w.every((x) => f.name.toLowerCase().includes(x))), from = +(u.searchParams.get('pageToken') ?? 0); return send({ files: all.slice(from, from + 50), ...(all.length > from + 50 && { nextPageToken: String(from + 50) }) }) }
+    if (p === 'files') { const w = [...u.searchParams.get('q').matchAll(/name contains '([^']+)'/g)].map((m) => m[1].toLowerCase()), only = u.searchParams.get('q').match(/^mimeType='([^']+)'/)?.[1], all = FILES.filter((f) => (!only || f.mimeType === only) && w.every((x) => f.name.toLowerCase().includes(x))), from = +(u.searchParams.get('pageToken') ?? 0); return send({ files: all.slice(from, from + 50), ...(all.length > from + 50 && { nextPageToken: String(from + 50) }) }) }
     const id = p.split('/')[1], f = FILES.find((x) => x.id === id)
     if (!f) return send({ error: { errors: [{ reason: 'notFound' }] } }, 404)
     if (!p.endsWith('/export')) return send(f)
@@ -49,8 +49,12 @@ for (const d of ['iphoneSE', 'ipadDoc', 'laptop'].filter((x) => !only || x === o
   T(a1.get('scope') === 'https://www.googleapis.com/auth/drive.readonly' && a1.get('login_hint') === 'thu@example.com' && a1.get('redirect_uri') === base + '/sheets', 'chỉ xin quyền đọc, gợi ý sẵn đúng Gmail'); T(a3.get('prompt') === 'select_account', 'chọn nhầm thì lần sau được chọn lại tài khoản')
   T(!p.url().includes('#') && !(await p.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).includes('ma-bi-mat'), 'mã truy cập không ở trên địa chỉ, không ghi xuống máy')
   T(g.calls.at(-1).q.get('q').startsWith(`(mimeType='${DOC}' or mimeType='${SHEET}') and trashed=false`) && g.calls.at(-1).auth === 'Bearer ma-bi-mat', 'chỉ hỏi Google Docs và Sheets')
-  T((await row('Báo cáo').innerText()).includes('Được chia sẻ với bạn') && await p.locator('main li').count() === 10, 'tự hiện danh sách, ghi rõ tệp được chia sẻ')
+  T((await row('Báo cáo').innerText()).includes('Được chia sẻ với bạn') && await p.locator('main li').count() === 20, 'tự hiện danh sách, ghi rõ tệp được chia sẻ')
   await shot('ds'); await fits(p, T, 'danh sách')
+  const seg = (n) => p.locator('.seg button', { hasText: n }), kinds = () => p.locator('main li button .kind').evaluateAll((a) => new Set(a.map((e) => e.dataset.sheet)).size)
+  T(await kinds() === 2 && (await p.locator('main li').first().boundingBox()).y < (d === 'iphoneSE' ? 330 : 420), 'danh sách ở ngay đầu trang, hai loại có màu riêng')
+  await seg('Sheets').click(); await row('Báo cáo').waitFor(); T(await kinds() === 1 && !(await row('Kịch bản').count()), 'lọc chỉ Sheets'); await shot('loc')
+  await seg('Docs').click(); await row('Kịch bản').waitFor(); T(await kinds() === 1 && !(await row('Báo cáo').count()), 'lọc chỉ Docs'); await seg('Tất cả').click(); await row('Báo cáo').waitFor()
   await p.getByRole('button', { name: 'Hiện thêm tệp' }).click(); await row('Tệp 57').waitFor(); T(await p.locator('main li').count() === 60 && !(await p.getByRole('button', { name: 'Hiện thêm tệp' }).count()), 'hiện hết các tệp còn lại')
   await p.getByLabel('Tìm tài liệu').fill('kịch bản'); await p.waitForFunction(() => document.querySelectorAll('main li').length === 1); T((await row('Kịch bản').innerText()).includes('Kịch bản'), 'tìm trong cả Drive theo tên'); await p.getByLabel('Tìm tài liệu').fill(''); await row('Báo cáo').waitFor()
 
@@ -70,7 +74,7 @@ for (const d of ['iphoneSE', 'ipadDoc', 'laptop'].filter((x) => !only || x === o
   await p.mouse.click(...at, { button: 'right' }); await p.waitForTimeout(200); T(!/Xoá|Chèn|Dán/.test(await p.locator('.fortune-context-menu').allInnerTexts().then((x) => x.join())), 'menu chuột phải không có mục sửa'); await p.keyboard.press('Escape')
   T(g.calls.every((x) => x.method === 'GET'), 'không gửi lệnh ghi nào tới Google')
 
-  await nav(p, '/sheets'); await p.getByRole('button', { name: 'Lưu vào danh sách Kịch bản' }).click(); const saved = p.locator('main li a', { hasText: 'Kịch bản' }); await saved.waitFor(); T(!(await p.getByRole('button', { name: 'Lưu vào danh sách Kịch bản' }).count()), 'lưu tệp hay dùng vào danh sách')
+  await nav(p, '/sheets'); await p.getByRole('button', { name: 'Lưu vào danh sách Kịch bản' }).click(); await p.locator('summary', { hasText: 'Link đã lưu' }).click(); const saved = p.locator('main li a', { hasText: 'Kịch bản' }); await saved.waitFor(); T(!(await p.getByRole('button', { name: 'Lưu vào danh sách Kịch bản' }).count()), 'lưu tệp hay dùng vào danh sách')
   await p.getByRole('button', { name: 'Ngắt kết nối' }).click(); await link.waitFor(); await p.waitForTimeout(100); T(g.revoked && !(await p.evaluate(() => Object.keys(localStorage).some((k) => k.startsWith('embo-daily:drive')))) && !(await row('Báo cáo').count()), 'ngắt kết nối: thu lại quyền, danh sách biến mất')
   await link.click(); await row('Báo cáo').waitFor()
   g.fail = [401, 'authError']; await row('Báo cáo').click(); await link.waitFor(); T((await main.innerText()).includes('hết hạn'), 'mã bị Google huỷ: mời kết nối lại, không quay vòng'); g.fail = null; await link.click(); await grid.waitFor(); T(p.url().endsWith('/view?g=' + SID), 'kết nối lại thì về đúng tệp đang xem')
@@ -83,7 +87,7 @@ for (const d of ['iphoneSE', 'ipadDoc', 'laptop'].filter((x) => !only || x === o
 if (!only || only === 'iphoneSE') {
   const c = await ctxOf(b, 'iphone', safari), p = await c.newPage(); await google(c)
   await p.goto(base + '/sheets'); await p.getByRole('button', { name: 'Dùng thử, chưa cần tài khoản' }).click(); await p.getByText('Đăng nhập app bằng Gmail').waitFor(); ok(await p.getByRole('button', { name: 'Kết nối Google' }).count() === 0, 'chưa đăng nhập app: mời đăng nhập trước'); await c.close()
-  const q = await fakeServer().open(b, 'iphone', base, safari), g = await google(q.context()); await nav(q, '/sheets'); await q.getByRole('button', { name: 'Kết nối Google' }).click(); await q.getByRole('button', { name: 'Lưu vào danh sách Báo cáo' }).click(); await q.locator('main li a', { hasText: 'Báo cáo' }).click(); await q.locator('.fortune-cell-area').waitFor()
+  const q = await fakeServer().open(b, 'iphone', base, safari), g = await google(q.context()); await nav(q, '/sheets'); await q.getByRole('button', { name: 'Kết nối Google' }).click(); await q.getByRole('button', { name: 'Lưu vào danh sách Báo cáo' }).click(); await q.locator('summary', { hasText: 'Link đã lưu' }).click(); await q.locator('main li a', { hasText: 'Báo cáo' }).click(); await q.locator('.fortune-cell-area').waitFor()
   ok(q.url().includes('/view?doc=') && g.asks.length === 1, 'Safari trên iPhone: link đã lưu cũng xem ngay trong app'); await q.context().close()
 }
 await b.close(); done()

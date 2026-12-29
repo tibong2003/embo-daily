@@ -139,6 +139,11 @@
   .btn.hot { background: #d42a57; border-color: #d42a57; color: #fff; }
   .btn.danger { color: var(--hot); }
   .icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; flex: none; color: inherit; }
+  /* Docs xanh dương, Sheets xanh lá như bên Google để nhận ra ngay */
+  .kind { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; color: #2459b8; background: #e3ebfa; }
+  .kind[data-sheet='true'] { color: #1b6b3c; background: #dff0e5; }
+  [data-theme='dark'] .kind { color: #9dbdf5; background: #22314f; }
+  [data-theme='dark'] .kind[data-sheet='true'] { color: #86d3a4; background: #1d3a29; }
   .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 1px 8px; border-radius: 6px; font-size: calc(13px * var(--fz)); line-height: calc(18px * var(--fz)); font-weight: 600; background: var(--soft); max-width: 100%; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   /* Khối nhấn duy nhất của trang: nền màu chủ đạo, chữ sáng ở cả hai giao diện */

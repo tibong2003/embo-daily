@@ -110,6 +110,7 @@ describe('bảng tính', () => {
 describe('Google Drive chỉ đọc', () => {
   it('câu tìm chỉ lấy Docs, Sheets, và chữ người dùng gõ không phá được câu', () => {
     expect(driveQuery('')).toBe("(mimeType='application/vnd.google-apps.document' or mimeType='application/vnd.google-apps.spreadsheet') and trashed=false")
+    expect(driveQuery('a', 'x/doc')).toBe("mimeType='x/doc' and trashed=false and name contains 'a'")
     expect(driveQuery(" kế  hoạch' or '\\ ")).toMatch(/ and name contains 'kế' and name contains 'hoạch\\'' and name contains 'or' and name contains '\\'\\\\'$/)
   })
   it('nhận ra cùng một hộp Gmail', () => {

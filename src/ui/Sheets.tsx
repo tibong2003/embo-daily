@@ -1,5 +1,5 @@
 import { File as FileIcon, Files, FileText, FolderOpen, Pencil, Pin, Plus, Search, Table2, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { addSheets, opened, remove, saveSheet, useLive, useProjectMap, useProjects } from '../data/actions'
 import { dropFile, listFiles, putFile, readFile, type FileMeta } from '../data/files'
 import { connected, hasGoogle } from '../data/google'
@@ -12,7 +12,7 @@ import { cleanLink, docType, driveSearch, findSheets, isWeb, sortSheets } from '
 import { Empty, Modal, ProjectChip } from './bits'
 import { fold } from '../lib/text'
 import { go, say, sheet } from './state'
-import { DriveFiles } from './Drive'
+import { DriveFiles, Kind } from './Drive'
 import { canView, openDoc } from './View'
 
 const DocIcon = ({ url, size }: { url: string; size: number }) => { const k = docType(url), I = k === 'sheet' ? Table2 : k === 'doc' ? FileText : FileIcon; return <I size={size} className="flex-none text-leaf" /> }
@@ -21,6 +21,10 @@ const click = (s: SheetDoc) => (e: MouseEvent) => { if (canView(s.url) && !e.met
 /** Danh sách Drive gắn với tài khoản đăng nhập nên bản không có máy chủ thì không có */
 const drive = hasGoogle && hasServer
 const MAX_FILE = 50e6
+/** Có tệp Google ở đầu trang thì phần khác gập lại; đang tìm thì mở ra để thấy kết quả */
+const Fold = ({ title, n, q, children }: { title: string; n: number; q: string; children: ReactNode }) => (
+  <details className="mb-2" open={!drive || !!q.trim()}><summary className="min-h-11 cursor-pointer py-2.5 font-bold">{title}{n > 0 && <span className="ml-2 font-normal text-mut">{n}</span>}</summary><div className="pb-4">{children}</div></details>
+)
 
 function LocalFiles({ q }: { q: string }) {
   const [list, setList] = useState<FileMeta[]>([]), input = useRef<HTMLInputElement>(null), name = store().name
@@ -51,18 +55,17 @@ function LocalFiles({ q }: { q: string }) {
   }
   const words = fold(q).split(/\s+/).filter(Boolean), show = list.filter((m) => { const h = fold(m.name); return words.every((w) => h.includes(w)) })
   return (
-    <section className="mb-6">
-      <h2 className="font-bold">{t('Tệp Excel, Word')}</h2>
+    <Fold title={t('Tệp Excel, Word')} n={show.length} q={q}>
       <p className="mb-2 text-sm text-mut">{t('Tệp chỉ nằm trên máy này.')}</p>
       <ul className="grid gap-2">{show.map((m) => (
         <li key={m.id} className="card flex items-center gap-1 pr-1">
-          <button className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-4" onClick={() => go('/view?file=' + m.id)}>{/\.docx$/i.test(m.name) ? <FileText size={22} className="flex-none text-leaf" /> : <Table2 size={22} className="flex-none text-leaf" />}
+          <button className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-3" onClick={() => go('/view?file=' + m.id)}><Kind sheet={!/\.docx$/i.test(m.name)} />
             <span className="min-w-0 flex-1"><span className="line-clamp-2 font-semibold wrap-anywhere">{m.name}</span><span className="block text-xs text-mut">{t('Mở {d}', { d: dm(toDay(new Date(m.openedAt))) })}</span></span></button>
           <button className="icon text-hot" aria-label={t('Xoá') + ' ' + m.name} onClick={() => del(m)}><Trash2 size={18} /></button>
         </li>))}</ul>
       <div className="mt-2 flex flex-wrap gap-2"><button className="btn" onClick={() => input.current!.click()}><FolderOpen size={18} />{t('Mở tệp Excel, Word')}</button><button className="btn" onClick={blank(false)}><Table2 size={18} />{t('Bảng tính mới')}</button><button className="btn" onClick={blank(true)}><FileText size={18} />{t('Văn bản mới')}</button></div>
       <input ref={input} type="file" hidden accept=".xlsx,.xlsm,.xls,.docx,.doc,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/csv" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) add(f) }} />
-    </section>
+    </Fold>
   )
 }
 
@@ -72,14 +75,11 @@ export function Sheets() {
   const paste = () => sheet.set({ type: 'sheet', id: null })
   return (
     <div>
-      <h1 className="text-2xl font-extrabold">{t('Tài liệu')}</h1>
-      
+      <h1 className="mb-3 text-2xl font-extrabold">{t('Tài liệu')}</h1>
       <label className="relative mb-3 block"><Search size={18} className="absolute left-3 top-3.5 text-mut" /><input type="search" className="field pl-10!" aria-label={t('Tìm tài liệu')} placeholder={t('Tìm theo tên hoặc dự án')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
       {q.trim() && !connected() && <a className="btn mb-3 w-full" href={driveSearch(q)} target="_blank" rel="noopener noreferrer"><Search size={18} className="flex-none" /><span className="truncate">{t('Tìm “{q}” trong Google Drive', { q: q.trim() })}</span></a>}
-      <LocalFiles q={q} />
       {drive && <DriveFiles q={q} />}
-      <h2 className="font-bold">{drive ? t('Link đã lưu') : 'Google Sheets, Docs'}</h2>
-      
+      <Fold title={drive ? t('Link đã lưu') : 'Google Sheets, Docs'} n={list.length} q={q}>
       <div className="mb-3 flex flex-wrap gap-2">
         <button className={'btn ' + (drive ? '' : 'pri')} onClick={paste}><Plus size={18} />{t('Thêm link Google')}</button>
         {[['Google Sheets', 'https://sheets.new', Table2] as const, ['Google Docs', 'https://docs.new', FileText] as const].map(([n, u, I]) => <a key={u} className="btn" href={u} target="_blank" rel="noopener noreferrer" aria-label={t('Tạo trên Google') + ': ' + n}><Plus size={16} /><I size={18} />{n}</a>)}
@@ -88,14 +88,16 @@ export function Sheets() {
       {all.length > 0 && !list.length && <p className="py-8 text-center text-mut">{t('Không có link nào khớp.')}</p>}
       <ul className="grid gap-2">{list.map((s) => (
         <li key={s.id} className="card flex items-center gap-1 pr-1">
-          <a className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-4" href={s.url} target="_blank" rel="noopener noreferrer" onClick={click(s)}>
-            <DocIcon url={s.url} size={22} />
+          <a className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-3" href={s.url} target="_blank" rel="noopener noreferrer" onClick={click(s)}>
+            {docType(s.url) === 'sheet' || docType(s.url) === 'doc' ? <Kind sheet={docType(s.url) === 'sheet'} /> : <DocIcon url={s.url} size={22} />}
             <span className="min-w-0 flex-1"><span className="line-clamp-2 font-semibold wrap-anywhere">{s.name}</span>
               <span className="flex min-w-0 items-center gap-2 text-xs text-mut">{pm.get(s.projectId ?? '') && !pm.get(s.projectId ?? '')!.deletedAt && <ProjectChip p={pm.get(s.projectId ?? '')} />}<span className="flex-none">{s.openedAt ? t('Mở {d}', { d: dm(toDay(new Date(s.openedAt))) }) : t('Chưa mở lần nào')}</span></span></span>
           </a>
           <button className={'icon ' + (s.pinned ? 'text-leaf' : 'text-mut')} aria-pressed={!!s.pinned} aria-label={t('Ghim') + ' ' + s.name} onClick={() => saveSheet(s.id, { pinned: !s.pinned })}><Pin size={18} fill={s.pinned ? 'currentColor' : 'none'} /></button>
           <button className="icon text-mut" aria-label={t('Sửa') + ' ' + s.name} onClick={() => sheet.set({ type: 'sheet', id: s.id })}><Pencil size={18} /></button>
         </li>))}</ul>
+      </Fold>
+      <LocalFiles q={q} />
     </div>
   )
 }
