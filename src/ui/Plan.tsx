@@ -92,7 +92,7 @@ function List({ tasks, pid }: { tasks: Task[]; pid: string }) {
   }, [tasks, by, now.day, pm, pid])
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between gap-2"><SelectButton tasks={tasks} /><label className="inline-flex items-center gap-2 text-sm text-mut">{t('Nhóm theo')}<select className="min-h-11 rounded-xl bg-soft px-2 text-sm! font-semibold text-ink" value={by} onChange={(e) => setQuery({ group: e.target.value }, true)}><option value="date">{t('ngày')}</option><option value="project">{t('dự án')}</option><option value="status">{t('trạng thái')}</option></select></label></div>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2"><SelectButton tasks={tasks} /><label className="inline-flex items-center gap-2 text-sm text-mut">{t('Nhóm theo')}<select className="min-h-11 rounded-full border border-line bg-card px-3 text-sm! font-semibold text-ink" value={by} onChange={(e) => setQuery({ group: e.target.value }, true)}><option value="date">{t('ngày')}</option><option value="project">{t('dự án')}</option><option value="status">{t('trạng thái')}</option></select></label></div>
       {!tasks.length && <Empty icon={<Plus />} title={t('Chưa có việc nào ở đây')}>{t('Bấm nút + để thêm việc.')}</Empty>}
       {groups.map((g) => (
         <details key={by + g.k} open={g.k !== 'done'} className="mb-4">
@@ -186,7 +186,7 @@ export function useInbox() { const a = useTasks(); return useMemo(() => a.filter
 export function Inbox() {
   const items = useInbox(), now = useNow(), projects = useProjects()
   return (
-    <div className="mx-auto max-w-2xl">
+    <div>
       <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{t('Chưa xếp ngày')}</h1><SelectButton tasks={items} /></div>
       <p className="mb-4 text-sm text-mut">{t('Việc chưa có ngày nằm ở đây. Cho mỗi việc một ngày là xong.')}</p>
       {!items.length && <Empty icon={<InboxIcon />} title={t('Không còn việc nào chưa xếp ngày')}>{t('Mọi việc đều đã có ngày.')}</Empty>}

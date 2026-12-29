@@ -20,7 +20,7 @@ export function Review() {
   const past = useMemo(() => all.filter((x) => x.finishedAt).sort((a, b) => (a.id < b.id ? 1 : -1)), [all]), [redo, setRedo] = useState<string | null>(null)
   const nav = (d: string) => setQuery({ week: d, step: null }, true)
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="max-w-2xl">
       <div className="mb-3 flex items-center gap-1"><h1 className="min-w-0 flex-1 text-2xl font-extrabold">{t('Review tuần')}</h1><button className="icon" aria-label={t('Tuần trước')} onClick={() => nav(addDays(week, -7))}><ChevronLeft /></button><button className="icon" aria-label={t('Tuần sau')} disabled={week >= now} onClick={() => nav(addDays(week, 7))}><ChevronRight /></button></div>
       <p className="mb-3 text-mut">{t('Tuần {a} – {b}', { a: dm(week), b: dm(addDays(week, 6)) })}</p>
       {r.finishedAt && redo !== week ? <Done r={r} again={() => setRedo(week)} /> : <Steps key={week} r={r} onDone={() => setRedo(null)} />}

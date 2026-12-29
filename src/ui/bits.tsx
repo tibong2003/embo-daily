@@ -43,7 +43,7 @@ export function CheckBox({ done, onClick, label, size = 22 }: { done: boolean; o
   )
 }
 export const PriorityChip = ({ p }: { p: Task['priority'] }) => (p ? <span className={'chip ' + PBG[p]}>{t(PRIO[p])}</span> : null)
-export const ProjectChip = ({ p }: { p?: Project }) => (p ? <span className="chip" style={{ background: tint(p) }}><span className="truncate">{p.icon} {p.name}</span></span> : null)
+export const ProjectChip = ({ p }: { p?: Project }) => (p ? <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-mut"><span className="size-2.5 flex-none rounded-full border border-edge" style={{ background: tint(p) }} /><span className="truncate">{p.icon} {p.name}</span></span> : null)
 
 export function DueText({ task, day, time }: { task: Task; day: string; time?: string }) {
   const n = daysLate(task, day)
@@ -83,7 +83,7 @@ export const overlay: CSSProperties = { position: 'absolute', inset: 0, width: '
 export const showPicker = (e: React.MouseEvent<HTMLInputElement>) => { try { e.currentTarget.showPicker?.() } catch { /* trình duyệt tự mở */ } }
 
 export const Empty = ({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) => (
-  <div className="mx-auto flex max-w-sm flex-col items-center gap-2 px-4 py-10 text-center"><span className="text-leaf">{icon}</span><p className="font-bold">{title}</p><div className="text-sm text-mut">{children}</div></div>
+  <div className="mx-auto flex max-w-sm flex-col items-center gap-2 px-4 py-10 text-center"><span className="grid size-14 place-items-center rounded-full bg-mint text-leaf">{icon}</span><p className="font-bold">{title}</p><div className="text-sm text-mut">{children}</div></div>
 )
 export const Seg = <T extends string>({ value, set, opts, label }: { value: T; set: (v: T) => void; opts: [T, string][]; label: string }) => (
   <div className="seg" role="group" aria-label={label}>{opts.map(([v, l]) => <button key={v} type="button" aria-pressed={v === value} onClick={() => set(v)}>{l}</button>)}</div>

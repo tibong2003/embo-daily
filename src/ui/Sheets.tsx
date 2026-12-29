@@ -71,7 +71,7 @@ export function Sheets() {
   const list = useMemo(() => sortSheets(findSheets(all.filter((s) => isWeb(s.url)), q, (id) => pm.get(id ?? '')?.name ?? '')), [all, q, pm])
   const paste = () => sheet.set({ type: 'sheet', id: null })
   return (
-    <div className="mx-auto max-w-3xl">
+    <div>
       <h1 className="text-2xl font-extrabold">{t('Tài liệu')}</h1>
       <p className="mb-4 text-sm text-mut">{t('Xem Google Docs, Sheets; mở và sửa Excel, Word ở một chỗ.')}</p>
       <label className="relative mb-3 block"><Search size={18} className="absolute left-3 top-3.5 text-mut" /><input type="search" className="field pl-10!" aria-label={t('Tìm tài liệu')} placeholder={t('Tìm theo tên hoặc dự án')} value={q} onChange={(e) => setQ(e.target.value)} /></label>

@@ -22,7 +22,7 @@ export function Habits() {
     <div>
       <div className="mb-3 flex items-center justify-between"><h1 className="text-2xl font-extrabold">{t('Thói quen')}</h1><button className="btn" onClick={() => sheet.set({ type: 'habit', id: null })}><Plus size={18} />{t('Thêm')}</button></div>
       {!list.length && <Empty icon={<Flame />} title={t('Chưa có thói quen nào')}>{t('Bắt đầu nhỏ thôi: một việc 5 phút mỗi ngày.')}</Empty>}
-      {top && <div className="mb-4 flex items-end justify-between rounded-[20px] bg-brand p-4 text-white"><div><p className="text-sm">{t('Chuỗi dài nhất hiện tại')} · {top.h.name}</p><p className="text-2xl font-extrabold">{unit(top.s.unit, top.s.current)}</p></div><p className="text-sm">{t('Kỷ lục')} {unit(top.s.unit, top.s.best)}</p></div>}
+      {top?.s.current > 0 && <div className="hero mb-4 flex items-end justify-between p-4"><div><p className="text-sm">{t('Chuỗi dài nhất hiện tại')} · {top.h.name}</p><p className="text-2xl font-extrabold">{unit(top.s.unit, top.s.current)}</p></div><p className="text-sm">{t('Kỷ lục')} {unit(top.s.unit, top.s.best)}</p></div>}
       <div className="grid gap-3 xl:grid-cols-2">{list.map(({ h, s }) => {
         const c = logs.get(logId(h.id, day))?.count ?? 0
         return (
@@ -39,7 +39,7 @@ export function Habits() {
               </button>) })}</div>
             <button className="mt-1 min-h-11 text-sm font-semibold text-leaf" onClick={() => skipHabit(h, day)}>{isSkip(h, logs, day) ? t('Bỏ nghỉ hôm nay') : t('Hôm nay nghỉ có phép')}</button>
             <Heat h={h} logs={logs} day={day} />
-            <p className="mt-1 text-xs text-mut">{t('Kỷ lục')} {unit(s.unit, s.best)}</p>
+            {s.best > 0 && <p className="mt-1 text-xs text-mut">{t('Kỷ lục')} {unit(s.unit, s.best)}</p>}
           </section>
         )
       })}</div>
@@ -52,7 +52,8 @@ function Heat({ h, logs, day }: { h: Habit; logs: LogMap; day: string }) {
   const s = addDays(weekStart(day), -77)
   let met = 0
   const cells = Array.from({ length: 84 }, (_, i) => { const d = addDays(s, i), k = Math.min(1, (logs.get(logId(h.id, d))?.count ?? 0) / h.target); if (k >= 1) met++; return <rect key={d} x={Math.floor(i / 7) * 20} y={(i % 7) * 12} width="17" height="9.5" rx="3" fill={k ? 'var(--leaf)' : 'var(--line)'} opacity={d > day ? 0.35 : k ? 0.35 + k * 0.65 : 1}><title>{dm(d)}</title></rect> })
-  return <svg viewBox="0 0 237 82" className="mt-1 w-full max-w-sm" role="img" aria-label={t('12 tuần gần nhất: đạt {n} ngày', { n: met })}>{cells}</svg>
+  // Chưa đạt ngày nào thì chỉ là một mảng ô xám
+  return met > 0 && <svg viewBox="0 0 237 82" className="mt-1 w-full max-w-sm" role="img" aria-label={t('12 tuần gần nhất: đạt {n} ngày', { n: met })}>{cells}</svg>
 }
 
 const ICONS = ['💧', '📖', '🏃', '🧘', '💪', '🥗', '😴', '✍️', '🎸', '🌱', '🧹', '💊']

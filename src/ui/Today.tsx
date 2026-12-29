@@ -50,30 +50,31 @@ export function Today() {
   if (!tasks.length && !habits.length) return <Welcome hi={hi} />
   const lines = +(over > 0) + +(push === 'off') + +review
   return (
-    <div className={day ? 'cols two items-start' : 'mx-auto max-w-3xl'}>
-      <div className="min-w-0">
+    <div className="@container">
         <p className="text-sm text-mut">{t(LONGDAYS[dow(now.day) - 1])}, {dmy(now.day)}{prog.dayAll > 0 && ' · ' + t('xong {a}/{b} việc', { a: prog.dayDone, b: prog.dayAll })}</p>
         <div className="flex items-center justify-between gap-3"><h1 className="min-w-0 text-2xl font-extrabold wrap-anywhere">{hi}{cfg.name && ', ' + cfg.name}</h1><SignIn /></div>
+        {prog.dayAll > 0 && <div className="mt-3 h-2 overflow-hidden rounded-full bg-line" aria-hidden><div className="h-full rounded-full bg-(--chart)" style={{ width: (prog.dayDone / prog.dayAll) * 100 + '%' }} /></div>}
         <Resume />
 
-        <section className="mt-5" aria-label={t('Hôm nay')}>
+      <div className={'mt-5 grid items-start gap-5 @min-[860px]:grid-cols-[minmax(0,1fr)_340px] ' + (day ? 'md:grid-cols-2' : '')}>
+        <section className="min-w-0" aria-label={t('Hôm nay')}>
           <div className="mb-2 flex items-center justify-between"><h2 className="text-lg font-bold">{t('Hôm nay')}</h2><button className="btn" onClick={() => sheet.set({ type: 'plan' })}><ListPlus size={18} />{t('Lên kế hoạch')}</button></div>
           {next && <section className="mb-2" aria-label={t('Tiếp theo')}>
-            <div className="card flex items-center gap-3 border-leaf! px-4 py-3" data-task-id={next.id}>
-              <button data-main className="min-w-0 flex-1 rounded-lg" onClick={() => openTask(next.id)}>
+            <div className="hero flex flex-wrap items-center gap-3 p-4" data-task-id={next.id}>
+              <button data-main className="min-w-0 flex-[1_1_180px] rounded-lg" onClick={() => openTask(next.id)}>
                 <span className="flex flex-wrap items-center gap-2"><span className="text-xs font-bold text-leaf">{t('Tiếp theo')}</span><PriorityChip p={next.priority} /><DueText task={next} day={now.day} time={now.time} /></span>
-                <span className="mt-1 block font-bold leading-snug wrap-anywhere">{next.title}</span>
+                <span className="mt-1 block text-lg font-bold leading-snug wrap-anywhere">{next.title}</span>
                 <span className="block text-sm text-mut">{[pm.get(next.projectId ?? '')?.name, next.duration && t('{n} phút', { n: next.duration })].filter(Boolean).join(' · ')}</span>
                 {next.nextStep && <span className="block text-sm">{t('Bước tiếp theo')}: {next.nextStep}</span>}
               </button>
-              {kindOf(next, pm.get(next.projectId ?? '')) === 'doing' ? <span className="chip bg-mint min-h-9 px-3">{t('Đang làm')}</span> : <button className="btn pri flex-none" onClick={() => start(next.id)}><Play size={16} fill="#fff" />{t('Bắt đầu')}</button>}
+              {kindOf(next, pm.get(next.projectId ?? '')) === 'doing' ? <span className="chip bg-mint min-h-9 px-3">{t('Đang làm')}</span> : <button className="btn pri flex-none" onClick={() => start(next.id)}><Play size={16} fill="currentColor" />{t('Bắt đầu')}</button>}
             </div>
           </section>}
           {rest.length ? <TaskList tasks={rest} /> : !next && <Empty icon={<PartyPopper />} title={t('Hôm nay trống')}>{t('Bấm Lên kế hoạch để chọn 3–5 việc, hoặc nghỉ ngơi.')}</Empty>}
           {h >= 17 && open.length > 0 && <button className="btn mt-3 w-full" onClick={() => postpone(open.map((x) => x.id), addDays(now.day, 1))}><MoonStar size={18} />{t('Dời {n} việc chưa xong sang mai', { n: open.length })}</button>}
         </section>
 
-        <div className="card mt-5 overflow-hidden">
+        <div className="grid min-w-0 gap-5"><div className="card overflow-hidden">
           {lines > 0 && <Fold id="nhac" icon={<Bell size={18} />} title={t('Nhắc nhở')} note={lines}><div className="grid gap-2">
             {over > 0 && <p role="status" className="rounded-xl bg-yellow px-3 py-2 text-sm">{t('Kế hoạch dài hơn quỹ giờ {n} phút. Thử dời bớt một việc sang mai.', { n: over })}</p>}
             {review && <button className="flex min-h-11 w-full items-center gap-2 rounded-xl bg-lavender px-3 py-2 text-sm font-semibold" onClick={() => go('/review')}><NotebookPen size={18} className="flex-none text-leaf" /><span className="flex-1">{t('Dành 5 phút review tuần và chọn 3 ưu tiên tuần tới')}</span><ChevronRight size={18} /></button>}
@@ -88,8 +89,8 @@ export function Today() {
           {quote && <Fold id="cau" icon={<Quote size={18} />} title={t('Câu hôm nay')}><figure className="text-sm text-mut"><blockquote className="inline italic">“{quote.t}”</blockquote>{quote.by && <figcaption className="inline"> {quote.by}</figcaption>}</figure></Fold>}
           <Fold id="lich" icon={<Clock size={18} />} title={t('Lịch theo giờ')} note={meets > 0 && t('{n} cuộc hẹn', { n: meets })} />
         </div>
+        {day && <Timeline tasks={tasks} />}</div>
       </div>
-      {day && <Timeline tasks={tasks} />}
     </div>
   )
 }
@@ -141,7 +142,7 @@ function Timeline({ tasks }: { tasks: Task[] }) {
   const y = ((minutes(now.time) - H0 * 60) / 60) * PX
   useEffect(() => { if (box.current) box.current.scrollTop = Math.max(0, y - 140) }, [])
   return (
-    <section className="card min-w-0 overflow-hidden md:sticky md:top-6" aria-label={t('Lịch hôm nay')}>
+    <section className="card min-w-0 overflow-hidden" aria-label={t('Lịch hôm nay')}>
       <h2 className="flex items-center justify-between px-4 pb-1 pt-3 text-lg font-bold">{t('Lịch hôm nay')}{!!acc && !cal.cals.length && <button className="-my-2 min-h-11 px-2 text-sm font-semibold text-leaf" onClick={() => sheet.set({ type: 'calendar' })}>{t('Nối lịch')}</button>}</h2>
       <p className="px-4 pb-2 text-xs text-mut">{t('Kéo việc vào khung giờ để xếp lịch')}</p>
       {events.some((o) => !o.time) && <ul className="flex flex-wrap gap-1.5 px-4 pb-2" aria-label={t('Cả ngày')}>{events.filter((o) => !o.time).map((o) => <li key={o.id} className="chip bg-lavender" title={o.cal}><span className="truncate">{o.title || t('Bận')}</span></li>)}</ul>}

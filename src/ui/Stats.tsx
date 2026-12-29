@@ -24,7 +24,7 @@ export function Stats() {
     <div>
       <h1 className="mb-3 text-2xl font-extrabold">{t('Thống kê')}</h1>
       <Seg label={t('Khoảng thời gian')} value={String(n)} set={(v) => setQuery({ days: v }, true)} opts={[['7', t('7 ngày')], ['30', t('30 ngày')], ['90', t('90 ngày')]]} />
-      <div className="my-4 grid grid-cols-2 gap-3 xl:grid-cols-3">
+      <div className="my-4 grid grid-cols-2 gap-3 xl:grid-cols-3 max-xl:[&>:last-child]:col-span-2">
         <Tile label={t('Việc đã xong')} value={s.done} sub={s.before || s.done ? t('{d} so với {n} ngày trước đó', { d: (diff > 0 ? '+' : diff < 0 ? '−' : '±') + Math.abs(diff), n }) : undefined} />
         <Tile label={t('Đúng hạn')} value={s.time.pct === null ? '–' : s.time.pct + '%'} sub={s.time.all ? t('{a}/{b} việc có hạn', { a: s.time.ok, b: s.time.all }) : t('Chưa có việc nào có hạn')} />
         <Tile label={t('Trung bình mỗi ngày')} value={(s.done / n).toLocaleString(document.documentElement.lang || 'vi', { maximumFractionDigits: s.done < n ? 2 : 1 })} sub={t('việc xong')} />

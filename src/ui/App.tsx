@@ -175,7 +175,7 @@ export function App() {
   setLang(cfg.lang)
   useEffect(() => {
     const m = matchMedia('(prefers-color-scheme: dark)')
-    const f = () => { const d = cfg.theme === 'dark' || (cfg.theme === 'auto' && m.matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0f1512' : '#ffffff'); ls.set('embo-daily:dark', d ? '1' : '') }
+    const f = () => { const d = cfg.theme === 'dark' || (cfg.theme === 'auto' && m.matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]')?.setAttribute('content', d ? '#0f1512' : '#f6f9f7'); ls.set('embo-daily:dark', d ? '1' : '') }
     f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f)
   }, [cfg.theme])
   useEffect(() => { document.documentElement.style.setProperty('--fz', String([1.15, 1.3].includes(cfg.fontSize) ? cfg.fontSize : 1)) }, [cfg.fontSize])

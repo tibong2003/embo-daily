@@ -21,14 +21,14 @@
   --text-base: calc(16px * var(--fz)); --text-base--line-height: calc(24px * var(--fz));
   --text-lg: calc(18px * var(--fz)); --text-lg--line-height: calc(24px * var(--fz));
   --text-2xl: calc(24px * var(--fz)); --text-2xl--line-height: calc(30px * var(--fz));
-  --color-bg: var(--bg); --color-ink: var(--ink); --color-mut: var(--mut); --color-card: var(--card); --color-line: var(--line);
+  --color-bg: var(--bg); --color-ink: var(--ink); --color-mut: var(--mut); --color-card: var(--card); --color-line: var(--line); --color-edge: var(--edge);
   --color-soft: var(--soft); --color-leaf: var(--leaf); --color-hot: var(--hot); --color-brand: #1e5b3e; --color-rose: #d42a57;
   --color-yellow: var(--yellow); --color-pink: var(--pink); --color-mint: var(--mint); --color-sky: var(--sky); --color-lavender: var(--lavender); --color-peach: var(--peach);
 }
 
 :root {
   color-scheme: light;
-  --bg: #ffffff; --ink: #14201a; --mut: #4f5e56; --card: #ffffff; --line: #d9e3dd; --soft: #f3f7f4; --edge: #7d8f85;
+  --bg: #f6f9f7; --ink: #14201a; --mut: #4f5e56; --card: #ffffff; --line: #d9e3dd; --soft: #e9f1ec; --edge: #7d8f85;
   --leaf: #1e5b3e; --hot: #aa1a40; --yellow: #fde7a8; --pink: #f9cbd8; --mint: #cde8d5; --sky: #cfe0f7; --lavender: #e3d7f5; --peach: #ffd9c2;
   --chart: #2a7d55; --safe-b: env(safe-area-inset-bottom, 0px); --kb: 0px;
   /* Cỡ chữ người dùng chọn (1, 1.15, 1.3), App.tsx đặt */
@@ -57,7 +57,6 @@
   .side { display: none; }
   .tabs { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--soft); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right) var(--safe-b) env(safe-area-inset-left); }
   .detail { position: fixed; inset: 0; z-index: 30; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; padding: calc(12px + env(safe-area-inset-top)) 16px calc(32px + var(--safe-b) + var(--kb)); }
-  .cols { display: grid; gap: 24px; }
   @media (max-width: 1099.98px) { .only-side { display: none !important; } }
 
   @media (min-width: 600px) {
@@ -66,7 +65,6 @@
     .page { padding: 24px 20px 88px; }
     .side { display: flex; position: sticky; top: 0; height: 100dvh; flex-direction: column; align-items: center; gap: 2px; padding: 16px 0 calc(16px + var(--safe-b)); background: #1e5b3e; color: #fff; overflow-y: auto; }
     .side .lbl, .side .wide { display: none; }
-    .cols.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .detail { inset: 0 0 0 auto; width: min(420px, 62vw); border-left: 1px solid var(--line); box-shadow: -12px 0 32px rgb(0 0 0 / .12); }
   }
   @media (min-width: 1100px) {
@@ -77,6 +75,8 @@
     .side .lbl { display: inline; } .side .wide { display: block; } .side .rail { display: none; }
     .detail { position: sticky; top: 0; inset: auto; top: 0; height: 100dvh; width: auto; z-index: 1; box-shadow: none; padding: 20px 18px; }
     .hide-xl { display: none !important; }
+    /* Mọi trang chung một khung nên tiêu đề không nhảy chỗ khi đổi trang */
+    .shell:not([data-wide]) .page > * { max-width: 1160px; margin-inline: auto; }
   }
   @media (min-width: 1440px) { .shell { grid-template-columns: 240px minmax(0, 1fr); } .shell:has(> .detail) { grid-template-columns: 240px minmax(0, 1fr) 380px; } .page { padding-inline: 32px; } }
   /* Trang xem tài liệu: dùng hết bề ngang, cao vừa màn hình */
@@ -114,6 +114,7 @@
   .side .nav.login { border: 1px solid var(--leaf); color: var(--leaf); margin-bottom: 4px; }
   .side .nav.add { background: #d42a57; color: #fff; margin-bottom: 4px; }
   /* Mọi dòng của thanh bên cùng một cỡ chữ, cỡ biểu tượng và chiều cao */
+  @media (min-width: 1100px) { .side .nav { width: 100%; } }
   .side .nav svg { width: 20px; height: 20px; flex: none; }
   @media (min-width: 1100px) { .side .brand { padding: 0 6px; } .side .nav { justify-content: flex-start; padding: 0 10px; font-weight: 400; } .side .nav.add, .side .nav.login, .side .nav[aria-current] { font-weight: 600; } .side .nav [role='status'] { gap: 12px; color: var(--mut); } .side button.nav:not(.add):hover { background: var(--line); } .side .nav[aria-current] { background: var(--mint); color: var(--leaf); } }
   @media (min-width: 1100px) and (pointer: fine) { .side .nav { min-height: 38px; } }
@@ -121,16 +122,24 @@
   .tab[aria-current] { color: var(--leaf); font-weight: 700; }
 
   .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; font-weight: 600; font-size: calc(14px * var(--fz)); border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  .btn, .seg button, .side .nav, .hover { transition: background-color .15s, border-color .15s; }
+  @media (hover: hover) { .btn:not(.pri, .hot, :disabled):hover { background: var(--soft); } .btn:is(.pri, .hot):not(:disabled):hover { filter: brightness(1.12); } .hover:hover, .row:hover .face, .tcard:hover { border-color: var(--edge); } }
+  .btn:not(:disabled):active { transform: scale(.98); }
   .btn.pri { background: #1e5b3e; border-color: #1e5b3e; color: #fff; }
   .btn.hot { background: #d42a57; border-color: #d42a57; color: #fff; }
   .btn.danger { color: var(--hot); }
   .icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; flex: none; color: inherit; }
   .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 1px 9px; border-radius: 999px; font-size: calc(13px * var(--fz)); line-height: calc(18px * var(--fz)); font-weight: 600; background: var(--soft); max-width: 100%; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+  /* Khối nhấn duy nhất của trang: nền xanh thương hiệu, chữ sáng ở cả hai giao diện */
+  .hero { border-radius: 14px; background: #1e5b3e; color: #fff; --leaf: #cde8d5; --hot: #ffc9d5; --mut: #dbe9e0; }
+  .hero .chip { color: var(--ink); }
+  .hero .btn.pri { background: #fff; border-color: #fff; color: #1e5b3e; }
   .field { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 9px 12px; color: var(--ink); }
   textarea.field { resize: vertical; }
   .field::placeholder, .bare::placeholder { color: var(--mut); opacity: 1; }
-  .seg { display: flex; background: var(--soft); border-radius: 999px; padding: 3px; }
+  .seg { max-width: 520px; width: 100%; display: flex; background: var(--soft); border-radius: 999px; padding: 3px; }
+  .card .seg { max-width: none; }
   .seg button { flex: 1; min-height: 44px; padding: 0 8px; border-radius: 999px; font-size: calc(14px * min(var(--fz), 1.15)); font-weight: 600; text-align: center; color: var(--mut); white-space: nowrap; }
   .seg button[aria-pressed='true'] { background: var(--card); color: var(--leaf); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .14); }
   .row { position: relative; border-radius: 14px; overflow: hidden; touch-action: pan-y; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
@@ -153,6 +162,8 @@
   .scrollx { overflow-x: auto; scrollbar-width: thin; }
   .kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); font-size: calc(13px * var(--fz)); text-align: center; font-weight: 600; }
 }
+/* Mũi tên giống nhau ở mọi ô chọn, trên mọi máy. Ngoài @layer để thắng nền của .field */
+select:not(.tool-select) { appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%237d8f85' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @layer components {
   .toast { position: fixed; inset: auto 12px calc(var(--safe-b) + var(--kb) + 84px); margin: 0 auto; width: auto; max-width: 440px; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 2px 14px; border: 0; border-radius: 14px; background: #14201a; color: #fff; font-size: calc(14px * var(--fz)); font-weight: 600; z-index: 60; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }

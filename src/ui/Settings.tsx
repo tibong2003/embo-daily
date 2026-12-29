@@ -20,7 +20,7 @@ import { MODULES, NAV, navOf } from './modules'
 import { useInbox } from './Plan'
 import { go, say, sheet } from './state'
 
-const Box = ({ title, children }: { title: string; children: ReactNode }) => <section className="card mb-4 p-4"><h2 className="mb-3 text-lg font-bold">{title}</h2><div className="grid gap-3">{children}</div></section>
+const Box = ({ title, children }: { title: string; children: ReactNode }) => <section className="card mb-4 break-inside-avoid p-4"><h2 className="mb-3 text-lg font-bold">{title}</h2><div className="grid gap-3">{children}</div></section>
 const Item = ({ icon, label, onClick, right, hint }: { icon: ReactNode; label: string; onClick: () => void; right?: ReactNode; hint?: string }) => <button className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 font-semibold last:border-0" onClick={onClick}><span className="text-leaf">{icon}</span><span className="min-w-0 flex-1">{label}{hint && <span className="block text-sm font-normal text-mut">{hint}</span>}</span>{right}<ChevronRight size={18} className="text-mut" /></button>
 
 export function SyncBadge() {
@@ -32,17 +32,18 @@ export function SyncBadge() {
 export function More() {
   const n = useInbox().length, nav = navOf(useSettings()), first = nav.slice(0, 3), rest = [...nav, ...MODULES.filter((m) => !nav.includes(m))]
   return (
-    <div className="mx-auto max-w-xl"><h1 className="mb-1 text-2xl font-extrabold">{t('Thêm')}</h1><div className="mb-4 text-mut"><SyncBadge /></div>
+    <div><h1 className="mb-1 text-2xl font-extrabold">{t('Thêm')}</h1><div className="mb-4 text-mut"><SyncBadge /></div>
+      <div className="grid items-start gap-4 xl:grid-cols-2">
       <div className="card overflow-hidden">
         {rest.filter((m) => !first.includes(m)).map((m) => <Item key={m.id} icon={m.icon} label={t(m.label)} hint={t(m.hint)} right={m.id === 'inbox' && n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go(m.path)} />)}
         <Item icon={<SlidersHorizontal />} label={t('Sắp xếp thanh điều hướng')} onClick={() => sheet.set({ type: 'nav' })} />
       </div>
-      <div className="card mt-4 overflow-hidden">
+      <div className="card overflow-hidden">
         <Item icon={<Search />} label={t('Tìm kiếm')} onClick={() => sheet.set({ type: 'palette' })} />
         <Item icon={<Trash2 />} label={t('Thùng rác')} onClick={() => go('/trash')} />
         <Item icon={<Keyboard />} label={t('Phím tắt')} onClick={() => sheet.set({ type: 'shortcuts' })} />
         <Item icon={<Settings2 />} label={t('Cài đặt')} onClick={() => go('/settings')} />
-      </div></div>
+      </div></div></div>
   )
 }
 
@@ -51,8 +52,9 @@ export function Settings() {
   const L = 'grid gap-1 text-sm font-semibold', set = (p: Partial<Cfg>) => saveSettings(p)
   const act = async (f: () => Promise<unknown>) => { setBusy(true); try { await f() } catch (e) { console.warn(e); say(t('Không làm được. Hãy kiểm tra mạng rồi thử lại.'), undefined, 'error') } setBusy(false) }
   return (
-    <div className="mx-auto max-w-xl">
+    <div>
       <h1 className="mb-4 text-2xl font-extrabold">{t('Cài đặt')}</h1>
+      <div className="gap-4 xl:columns-2">
       <Box title={t('Tài khoản và đồng bộ')}>
         <SyncBadge />
         {s.account && !s.needLogin ? <>
@@ -89,7 +91,7 @@ export function Settings() {
       </Box>
       <div className="card mb-4 overflow-hidden">{!isInstalled() && <Item icon={<Smartphone />} label={t('Cài Embo Daily như ứng dụng')} onClick={() => sheet.set({ type: 'install' })} />}<Item icon={<Shield />} label={t('Quyền riêng tư')} onClick={() => sheet.set({ type: 'privacy' })} /></div>
       {s.account && !s.needLogin && <details className="mb-6"><summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-hot">{t('Xoá tài khoản')}</summary><DeleteAccount email={s.account.email} act={act} busy={busy} /></details>}
-    </div>
+    </div></div>
   )
 }
 function DeleteAccount({ email, act, busy }: { email: string; act: (f: () => Promise<unknown>) => void; busy: boolean }) {
@@ -214,7 +216,7 @@ export function Trash() {
   const list = useMemo(() => TRASHABLE.flatMap((kind) => (store().all(kind) as { id: string; deletedAt: string | null; title?: string; name?: string; text?: string }[]).filter((x) => x.deletedAt).map((x) => ({ kind, id: x.id, name: x.title ?? x.name ?? x.text?.split('\n')[0] ?? '', at: x.deletedAt! }))).sort((a, b) => (a.at < b.at ? 1 : -1)), [tasks, projects, habits, sheets, media, ideas, goals])
   const [sure, setSure] = useState(false)
   return (
-    <div className="mx-auto max-w-2xl"><h1 className="text-2xl font-extrabold">{t('Thùng rác')}</h1><p className="mb-4 text-sm text-mut">{t('Mục đã xoá được giữ 30 ngày.')}</p>
+    <div><h1 className="text-2xl font-extrabold">{t('Thùng rác')}</h1><p className="mb-4 text-sm text-mut">{t('Mục đã xoá được giữ 30 ngày.')}</p>
       {!list.length && <Empty icon={<Trash2 />} title={t('Thùng rác trống')} />}
       <ul className="grid gap-2">{list.slice(0, 200).map((x) => <li key={x.kind + x.id} className="card flex items-center gap-2 py-1 pl-4 pr-1"><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{x.name || t('(chưa đặt tên)')}</span><span className="text-xs text-mut">{t({ task: 'Việc', project: 'Dự án', habit: 'Thói quen', sheet: 'Tài liệu', media: 'Thư viện', idea: 'Ý tưởng', goal: 'Mục tiêu' }[x.kind])} · {t('xoá ngày {d}', { d: dmy(toDay(new Date(x.at))) })}</span></span><button className="btn px-3! text-sm!" onClick={() => restore(x.kind, x.id)}><RotateCcw size={16} />{t('Khôi phục')}</button></li>)}</ul>
       {list.length > 0 && <button className="btn danger mt-4" onClick={() => { if (!sure) return setSure(true); purge(list.map(({ kind, id }) => ({ kind, id }))); setSure(false) }}>{sure ? t('Bấm lần nữa để xoá vĩnh viễn {n} mục', { n: list.length }) : t('Dọn sạch thùng rác')}</button>}
