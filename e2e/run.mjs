@@ -29,7 +29,7 @@ async function phone() {
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400); o = await row(p, 'Chốt key').boundingBox()
   await touch(p, o.x + 120, o.y + 20, o.x + 120, o.y + 20, 500); T(await p.getByText('1 đã chọn').isVisible(), 'nhấn giữ để chọn nhiều')
   await row(p, 'Gọi khách').locator('[data-main]').tap(); T(await p.getByText('2 đã chọn').isVisible(), 'chạm tiếp để chọn thêm')
-  await p.getByLabel('Đổi ưu tiên').selectOption('3'); await p.waitForTimeout(100); T(await row(p, 'Chốt key').getByText('Thấp').isVisible() && await row(p, 'Gọi khách').getByText('Thấp').isVisible(), 'sửa hàng loạt')
+  await p.getByLabel('Đổi ưu tiên').selectOption('2'); await p.waitForTimeout(100); T(await row(p, 'Chốt key').getByText('Vừa').isVisible() && await row(p, 'Gọi khách').getByText('Vừa').isVisible(), 'sửa hàng loạt')
   // Kéo bằng ngón tay trên màn Tuần
   await nav(p, '/plan?view=week'); await p.waitForTimeout(150)
   const card = p.locator('.tcard', { hasText: 'Chốt key' }); await card.scrollIntoViewIfNeeded(); const a = await card.boundingBox(), d = await p.locator('[data-date="2026-12-24"], [data-date]').nth(3).boundingBox()

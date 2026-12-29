@@ -25,7 +25,7 @@ import { Inbox, Plan, useInbox } from './Plan'
 import { DeleteProjects, ProjectMenu, Projects, ProjectSheet } from './Projects'
 import { QuickAdd } from './QuickAdd'
 import { Review } from './Review'
-import { Hills, Sky } from './Backdrop'
+import { Sky } from './Backdrop'
 import { backdropOf, colorOf } from '../lib/look'
 import { Stats } from './Stats'
 import { AuthSheet, ImportSheet, InstallSheet, More, NavSheet, PrivacySheet, Settings, SyncBadge, Trash } from './Settings'
@@ -49,7 +49,7 @@ function Side() {
     <button className="nav relative flex-none" aria-current={on ? 'page' : undefined} aria-label={label} title={label} onClick={() => go(to)}>{icon}<span className="lbl flex-1">{label}</span>{!!badge && <span className="lbl text-xs">{badge}</span>}{!!badge && <span className="rail absolute right-1 top-1.5 size-2.5 rounded-full bg-pink" />}</button>)
   return (
     <nav className="side" aria-label={t('Điều hướng')}>
-      <div className="brand mb-2 flex flex-none items-center gap-2.5 text-lg font-extrabold"><img src="/cow.svg" alt="" width="32" height="32" className="rounded-lg bg-brand" /><span className="lbl">Embo Daily</span></div>
+      <div className="brand mb-2 flex flex-none items-center gap-2.5 text-lg font-extrabold"><img src="/cow.webp" alt="" width="32" height="32" className="rounded-lg bg-brand" /><span className="lbl">Embo Daily</span></div>
       {hasServer && (!s.account || s.needLogin) && <div className="wide flex-none"><button className="nav login w-full" onClick={() => sheet.set({ type: 'auth' })}><LogIn size={20} />{t('Đăng nhập')}</button></div>}
       <button className="nav add flex-none" aria-label={t('Thêm việc')} title={t('Thêm việc')} onClick={openQuick}><Plus size={20} /><span className="lbl">{t('Thêm việc')}</span></button>
       <button className="nav flex-none" aria-label={t('Tìm…')} title={t('Tìm…')} onClick={() => sheet.set({ type: 'palette' })}><Search size={20} /><span className="lbl flex-1">{t('Tìm…')}</span><span className="lbl text-xs text-mut">⌘K</span></button>
@@ -81,12 +81,12 @@ function Tabs() {
   const { path } = useRoute(), n = useInbox().length, here = moduleOf(path)
   // Điện thoại có 3 chỗ quanh nút +; thiếu thì lấy thêm mục mặc định để nút + luôn ở giữa
   const nav = navOf(useSettings()), three = [...nav, ...MODULES.filter((m) => !nav.includes(m))].slice(0, 3)
-  const tab = (to: string, icon: ReactNode, label: string, on: boolean, dot = false) => <button className="tab relative" aria-current={on ? 'page' : undefined} onClick={() => go(to)}>{icon}{label}{dot && <span className="absolute right-[calc(50%-18px)] top-1.5 size-2.5 rounded-full bg-rose"><span className="sr-only">{t('có việc chưa xếp ngày')}</span></span>}</button>
+  const tab = (to: string, icon: ReactNode, label: string, on: boolean, dot = false) => <button className="tab relative" aria-current={on ? 'page' : undefined} onClick={() => go(to)}>{icon}{label}{dot && <span className="absolute right-[calc(50%-18px)] top-1.5 size-2.5 rounded-full bg-brand"><span className="sr-only">{t('có việc chưa xếp ngày')}</span></span>}</button>
   const one = (m: (typeof MODULES)[number]) => <Fragment key={m.id}>{tab(m.path, m.icon, t(m.label), here === m, m.id === 'inbox' && n > 0)}</Fragment>
   return (
     <nav className="tabs" aria-label={t('Điều hướng')}>
       {three.slice(0, 2).map(one)}
-      <button className="mx-auto -mt-5 grid size-15 place-items-center rounded-full border-4 border-bg bg-rose text-white" aria-label={t('Thêm việc')} onClick={openQuick}><Plus size={28} /></button>
+      <button className="mx-auto -mt-5 grid size-15 place-items-center rounded-full border-4 border-bg bg-brand text-white" aria-label={t('Thêm việc')} onClick={openQuick}><Plus size={28} /></button>
       {three.slice(2).map(one)}
       {tab('/more', <Ellipsis size={22} />, t('Thêm'), !three.includes(here!), n > 0 && !three.some((m) => m.id === 'inbox'))}
     </nav>
@@ -96,7 +96,7 @@ function Tabs() {
 function BulkBar() {
   const sel = picked.use(), on = picking.use(), projects = useProjects(), now = useNow()
   if (!sel.size && !on) return null
-  const ids = [...sel], off = unpick, S = 'min-h-11 max-w-36 flex-none rounded-full border border-line bg-card px-3 text-sm! font-semibold text-ink'
+  const ids = [...sel], off = unpick, S = 'min-h-11 max-w-36 flex-none rounded-xl border border-line bg-card px-3 text-sm! font-semibold text-ink'
   return (
     <div data-bulk role="toolbar" aria-label={t('Sửa nhiều việc')} className="fixed inset-x-2 bottom-[calc(72px+var(--safe-b))] z-25 mx-auto flex max-w-3xl items-center gap-2 overflow-x-auto rounded-2xl bg-brand p-2 text-white shadow-lg md:bottom-4">
       <button className="icon" aria-label={t('Bỏ chọn')} onClick={off}><X size={20} /></button><b className="flex-none pr-2 text-sm">{ids.length ? t('{n} đã chọn', { n: ids.length }) : t('Chạm vào việc để chọn')}</b>
@@ -214,7 +214,6 @@ export function App() {
           {s.needLogin && <button className="mb-3 w-full rounded-xl bg-yellow px-4 py-3 text-sm font-semibold" onClick={() => sheet.set({ type: 'auth' })}>{t('Phiên đăng nhập đã hết. Dữ liệu vẫn an toàn trên máy; chạm để đăng nhập lại.')}</button>}
           <FocusBar />
           <Page />
-          {path !== '/view' && <Hills value={cfg.backdrop} />}
         </main>
         <Detail />
         <Tabs />

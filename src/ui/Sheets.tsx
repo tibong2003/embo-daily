@@ -53,7 +53,7 @@ function LocalFiles({ q }: { q: string }) {
   return (
     <section className="mb-6">
       <h2 className="font-bold">{t('Tệp Excel, Word')}</h2>
-      <p className="mb-2 text-sm text-mut">{t('Mở và sửa ngay ở đây, tự lưu. Tệp chỉ nằm trên máy này.')}</p>
+      <p className="mb-2 text-sm text-mut">{t('Tệp chỉ nằm trên máy này.')}</p>
       <ul className="grid gap-2">{show.map((m) => (
         <li key={m.id} className="card flex items-center gap-1 pr-1">
           <button className="flex min-h-15 min-w-0 flex-1 items-center gap-3 py-2 pl-4" onClick={() => go('/view?file=' + m.id)}>{/\.docx$/i.test(m.name) ? <FileText size={22} className="flex-none text-leaf" /> : <Table2 size={22} className="flex-none text-leaf" />}
@@ -73,13 +73,13 @@ export function Sheets() {
   return (
     <div>
       <h1 className="text-2xl font-extrabold">{t('Tài liệu')}</h1>
-      <p className="mb-4 text-sm text-mut">{t('Xem Google Docs, Sheets; mở và sửa Excel, Word ở một chỗ.')}</p>
+      
       <label className="relative mb-3 block"><Search size={18} className="absolute left-3 top-3.5 text-mut" /><input type="search" className="field pl-10!" aria-label={t('Tìm tài liệu')} placeholder={t('Tìm theo tên hoặc dự án')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
       {q.trim() && !connected() && <a className="btn mb-3 w-full" href={driveSearch(q)} target="_blank" rel="noopener noreferrer"><Search size={18} className="flex-none" /><span className="truncate">{t('Tìm “{q}” trong Google Drive', { q: q.trim() })}</span></a>}
       <LocalFiles q={q} />
       {drive && <DriveFiles q={q} />}
       <h2 className="font-bold">{drive ? t('Link đã lưu') : 'Google Sheets, Docs'}</h2>
-      <p className="mb-2 text-sm text-mut">{t('Danh sách này có trên mọi máy của bạn.')}</p>
+      
       <div className="mb-3 flex flex-wrap gap-2">
         <button className={'btn ' + (drive ? '' : 'pri')} onClick={paste}><Plus size={18} />{t('Thêm link Google')}</button>
         {[['Google Sheets', 'https://sheets.new', Table2] as const, ['Google Docs', 'https://docs.new', FileText] as const].map(([n, u, I]) => <a key={u} className="btn" href={u} target="_blank" rel="noopener noreferrer" aria-label={t('Tạo trên Google') + ': ' + n}><Plus size={16} /><I size={18} />{n}</a>)}

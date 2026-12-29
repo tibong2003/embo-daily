@@ -14,7 +14,7 @@ export function SavedFilters() {
   if (!filters.length && !on) return null
   return (
     <div className="scrollx -mx-4 mt-3 flex gap-2 px-4 py-0.5 md:mx-0 md:px-0" role="group" aria-label={t('Bộ lọc đã lưu')}>
-      {filters.map((f) => <span key={f.id} className={'inline-flex flex-none items-center rounded-full border ' + (f === saved ? 'border-leaf bg-mint' : 'border-line bg-card')}><button className="min-h-11 px-3 text-sm font-semibold" aria-pressed={f === saved} onClick={() => go(f === saved ? '/plan' : '/plan?' + f.query, true)}>{f.name}</button>{f === saved && <button className="grid h-11 w-11 place-items-center rounded-full" aria-label={t('Xoá bộ lọc {n}', { n: f.name })} onClick={() => { saveSettings({ filters: filters.filter((x) => x.id !== f.id) }); say(t('Đã xoá bộ lọc'), () => saveSettings({ filters })) }}><X size={16} /></button>}</span>)}
+      {filters.map((f) => <span key={f.id} className={'inline-flex flex-none items-center rounded-xl border ' + (f === saved ? 'border-leaf bg-mint' : 'border-line bg-card')}><button className="min-h-11 px-3 text-sm font-semibold" aria-pressed={f === saved} onClick={() => go(f === saved ? '/plan' : '/plan?' + f.query, true)}>{f.name}</button>{f === saved && <button className="grid h-11 w-11 place-items-center rounded-full" aria-label={t('Xoá bộ lọc {n}', { n: f.name })} onClick={() => { saveSettings({ filters: filters.filter((x) => x.id !== f.id) }); say(t('Đã xoá bộ lọc'), () => saveSettings({ filters })) }}><X size={16} /></button>}</span>)}
       {on > 0 && !saved && <button className="btn flex-none px-3! text-sm!" onClick={() => sheet.set({ type: 'filter', query: cur })}><Bookmark size={16} />{t('Lưu bộ lọc')}</button>}
     </div>
   )

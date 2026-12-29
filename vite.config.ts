@@ -11,10 +11,10 @@ export default defineConfig({
     VitePWA({
       strategies: 'injectManifest', srcDir: 'src', filename: 'sw.ts', registerType: 'prompt', injectRegister: null,
       // Trình soạn Excel, Word nặng: chỉ tải khi mở tệp đầu tiên, sw.ts giữ lại để dùng khi mất mạng
-      injectManifest: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'], globIgnores: ['**/{SheetEditor,DocEditor,workbook,worddoc}-*'] },
+      injectManifest: { globPatterns: ['**/*.{js,css,html,woff2,png,webp}'], globIgnores: ['**/{SheetEditor,DocEditor,workbook,worddoc}-*', '**/cow{,-noel}-????????.webp'] },
       manifest: {
         id: '/', name: 'Embo Daily', short_name: 'Embo Daily', description: 'Hôm nay làm gì, việc nào trước, lúc mấy giờ.', lang: 'vi',
-        start_url: '/', scope: '/', display: 'standalone', background_color: '#eef4fc', theme_color: '#2b4f93', categories: ['productivity'],
+        start_url: '/', scope: '/', display: 'standalone', background_color: '#f6f7f9', theme_color: '#27467f', categories: ['productivity'],
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
           { src: '/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },

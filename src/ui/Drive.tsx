@@ -49,7 +49,7 @@ export function DriveFiles({ q }: { q: string }) {
     <section className="mb-6" aria-busy={!list && !err}>
       <div className="mb-2 flex items-center gap-2"><h2 className="min-w-0 flex-1 font-bold">Google Docs, Sheets</h2>{list && !ask && <button className="btn px-3! text-sm!" onClick={() => { disconnect(); turn.current++; setList(null); setNext(undefined); setErr(new DriveError('need')) }}><Unplug size={16} />{t('Ngắt kết nối')}</button>}</div>
       {ask ? <Ask e={err} /> : <>
-        {acc && list && <p className="mb-2 text-sm text-mut wrap-anywhere">{t('Tệp của {email}, mới dùng trước. Bấm để xem, app không sửa được.', { email: acc.email })}</p>}
+        {acc && list && <p className="mb-2 text-sm text-mut wrap-anywhere">{t('Tệp của {email}, chỉ xem', { email: acc.email })}</p>}
         {bad && <div role="alert" className="mb-2 flex flex-wrap items-center gap-3"><p className="text-sm">{err.why === 'setup' ? t(SETUP) : t('Chưa tải được danh sách từ Google. Hãy kiểm tra mạng.')}</p><button className="btn" onClick={() => load()}>{t('Thử lại')}</button></div>}
         {!list && !bad && <p className="py-4 text-sm text-mut" role="status">{t('Đang lấy danh sách từ Google…')}</p>}
         {list && !list.length && <p className="py-4 text-sm text-mut">{q.trim() ? t('Không có tệp Google nào khớp.') : t('Tài khoản này chưa có Google Docs hay Sheets nào.')}</p>}

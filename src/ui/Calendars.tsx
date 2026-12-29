@@ -23,7 +23,7 @@ export function CalendarSheet() {
   return (
     <Modal title={t('Nối lịch')}>
       <h3 className="font-bold">{t('Hiện lịch của bạn trong Embo Daily')}</h3>
-      <p className="mb-3 text-sm text-mut">{t('Cuộc hẹn sẽ hiện cạnh việc ở trang Hôm nay. Chỉ xem, cập nhật khoảng 15 phút một lần khi mở app.')}</p>
+      <p className="mb-3 text-sm text-mut">{t('Chỉ xem, cập nhật khoảng 15 phút một lần.')}</p>
       {c.cals.length > 0 && <ul className="card mb-3 overflow-hidden">{c.cals.map((x) => <li key={x.id} className="flex items-center gap-2 border-b border-line pl-3 last:border-0"><CalendarDays size={18} className="flex-none text-leaf" /><span className="min-w-0 flex-1 py-2"><b className="block truncate text-sm">{x.name}</b><span className={'block text-xs ' + (x.error ? 'text-hot' : 'text-mut')}>{x.error ? t(WHY[x.error] ?? (x.error.startsWith('http') ? 'Link không còn dùng được. Hãy lấy link mới rồi nối lại.' : WHY.net)) : t('{n} cuộc hẹn trong 5 tuần tới', { n: x.occ.length })}</span></span><button className="icon text-hot" aria-label={t('Bỏ lịch') + ': ' + x.name} disabled={busy} onClick={() => act(() => removeCalendar(x.id))}><Trash2 size={18} /></button></li>)}</ul>}
       <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); add() }}>
         <input className="field" aria-label={t('Tên lịch')} placeholder={t('Tên lịch, ví dụ Công việc')} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />

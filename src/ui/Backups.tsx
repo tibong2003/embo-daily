@@ -31,7 +31,7 @@ export function BackupSheet() {
           <h3 className="text-lg font-bold">{t('Khôi phục về {x}?', { x: when(pick) })}</h3>
           <ul className="mt-2 grid list-disc gap-1 pl-5 text-sm"><li>{t('Mọi việc, dự án, thói quen, ghi chép và cài đặt trở về như lúc đó, trên mọi thiết bị.')}</li><li>{t('Những gì bạn tạo sau lúc đó được chuyển vào Thùng rác, không mất.')}</li><li>{t('Tình trạng hiện tại được chụp lại trước, nên bạn có thể quay lại.')}</li><li>{t('Tệp Excel, Word trên máy không bị ảnh hưởng.')}</li></ul>
           <button className="btn pri mt-4 w-full" disabled={busy} onClick={() => go(pick)}>{busy ? t('Đang khôi phục…') : t('Khôi phục')}</button></>
-          : <><p className="mb-3 text-sm text-mut">{t('Máy chủ tự sao lưu mỗi đêm và giữ 30 ngày. Đêm nào không có gì thay đổi thì không có bản mới.')}</p>
+          : <><p className="mb-3 text-sm text-mut">{t('Tự sao lưu mỗi đêm khi có thay đổi, giữ 30 ngày.')}</p>
             {fail ? <div className="card grid gap-3 p-4 text-sm">{t('Chưa tải được danh sách. Hãy kiểm tra mạng.')}<button className="btn" onClick={load}>{t('Thử lại')}</button></div>
               : !list ? <p className="py-6 text-center text-sm text-mut">{t('Đang tải…')}</p>
                 : !list.length ? <p className="card p-4 text-sm">{t('Chưa có bản sao lưu nào. Bản đầu tiên sẽ có vào đêm nay.')}</p>

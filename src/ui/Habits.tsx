@@ -43,7 +43,6 @@ export function Habits() {
           </section>
         )
       })}</div>
-      {list.length > 0 && <p className="mt-4 text-sm text-mut">{t('Ngày nghỉ có phép không làm gãy chuỗi.')}</p>}
     </div>
   )
 }

@@ -26,7 +26,7 @@ export function Plan() {
   const proj = pm.get(pid)
   const labels = useMemo(() => [...new Set(tasks.flatMap((x) => x.labels))].sort(), [tasks])
   const list = useMemo(() => tasks.filter((x) => (!pid || x.projectId === pid) && (!prio || x.priority === +prio) && (!label || x.labels.includes(label)) && (!st || kindOf(x, pm.get(x.projectId ?? '')) === st) && (pid || !pm.get(x.projectId ?? '')?.archivedAt)), [tasks, pid, prio, st, label, pm])
-  const sel = 'min-h-11 flex-none rounded-full border border-line bg-card px-3 text-sm! font-semibold max-w-52'
+  const sel = 'min-h-11 flex-none rounded-xl border border-line bg-card px-3 text-sm! font-semibold max-w-52'
   const F = (k: string) => (e: { target: { value: string } }) => setQuery({ [k]: e.target.value || null }, true)
   return (
     <div>
@@ -92,7 +92,7 @@ function List({ tasks, pid }: { tasks: Task[]; pid: string }) {
   }, [tasks, by, now.day, pm, pid])
   return (
     <div>
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2"><SelectButton tasks={tasks} /><label className="inline-flex items-center gap-2 text-sm text-mut">{t('Nhóm theo')}<select className="min-h-11 rounded-full border border-line bg-card px-3 text-sm! font-semibold text-ink" value={by} onChange={(e) => setQuery({ group: e.target.value }, true)}><option value="date">{t('ngày')}</option><option value="project">{t('dự án')}</option><option value="status">{t('trạng thái')}</option></select></label></div>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2"><SelectButton tasks={tasks} /><label className="inline-flex items-center gap-2 text-sm text-mut">{t('Nhóm theo')}<select className="min-h-11 rounded-xl border border-line bg-card px-3 text-sm! font-semibold text-ink" value={by} onChange={(e) => setQuery({ group: e.target.value }, true)}><option value="date">{t('ngày')}</option><option value="project">{t('dự án')}</option><option value="status">{t('trạng thái')}</option></select></label></div>
       {!tasks.length && <Empty icon={<Plus />} title={t('Chưa có việc nào ở đây')}>{t('Bấm nút + để thêm việc.')}</Empty>}
       {groups.map((g) => (
         <details key={by + g.k} open={g.k !== 'done'} className="mb-4">
@@ -144,7 +144,7 @@ function Week({ tasks, pid }: { tasks: Task[]; pid: string }) {
       <div className="grid gap-2 md:grid-cols-[repeat(7,minmax(76px,1fr))] md:gap-1.5 md:overflow-x-auto md:pb-2">
         {Array.from({ length: 7 }, (_, i) => { const d = addDays(s, i), items = m.get(d) ?? [], isT = d === now.day; return (
           <Day key={d} d={d} label={`${t(LONGDAYS[i])} ${dm(d)}`} className="flex flex-col gap-1.5 rounded-xl border border-line p-1.5 md:min-h-[52dvh] md:p-1">
-            <h3 className={'rounded-lg px-1.5 py-1 text-sm font-bold ' + (isT ? 'bg-rose text-white' : '')}>{t(DAYNAMES[i])} {dm(d)}</h3>
+            <h3 className={'rounded-lg px-1.5 py-1 text-sm font-bold ' + (isT ? 'bg-brand text-white' : '')}>{t(DAYNAMES[i])} {dm(d)}</h3>
             {items.slice(0, 30).map((x) => <TaskCard key={x.id} task={x} project={pm.get(x.projectId ?? '')} day={now.day} time={now.time} isPicked={sel.has(x.id)} small />)}
             {items.length > 30 && <span className="text-xs text-mut">+{items.length - 30}</span>}
             <button className="grid min-h-11 w-full place-items-center rounded-lg text-leaf" aria-label={t('Thêm việc ngày {d}', { d: dm(d) })} onClick={() => sheet.set({ type: 'quick', preset: { dueDate: d, ...(pid ? { projectId: pid } : {}) } })}><Plus size={18} /></button>
@@ -167,7 +167,7 @@ function Month({ tasks, pid }: { tasks: Task[]; pid: string }) {
         {Array.from({ length: rows * 7 }, (_, i) => { const d = addDays(s, i), items = m.get(d) ?? [], out = d.slice(0, 7) !== cur.slice(0, 7); return (
           <Day key={d} d={d} className={'calcell min-h-14 min-w-0 border-b border-r border-line p-0.5 md:min-h-[104px] md:p-1 ' + (out ? 'bg-soft ' : '') + (d === cur ? 'shadow-[inset_0_0_0_2px_var(--leaf)]' : '')}>
             <button className="flex min-h-11 w-full flex-col items-center gap-0.5 rounded-lg md:pointer-fine:min-h-7 md:items-start" aria-label={`${dm(d)}, ${t('{n} việc', { n: items.length })}`} aria-pressed={d === cur} onClick={() => nav(d)}>
-              <span className={'grid size-6 place-items-center rounded-full text-sm ' + (d === now.day ? 'bg-rose font-bold text-white' : out ? 'text-mut' : 'font-semibold')}>{+d.slice(8)}</span>
+              <span className={'grid size-6 place-items-center rounded-full text-sm ' + (d === now.day ? 'bg-brand font-bold text-white' : out ? 'text-mut' : 'font-semibold')}>{+d.slice(8)}</span>
               <span className="flex gap-0.5 md:hidden">{items.slice(0, 3).map((x) => <span key={x.id} className="size-1.5 rounded-full" style={{ background: x.completedAt ? 'var(--edge)' : x.dueDate && x.dueDate < now.day ? 'var(--hot)' : 'var(--leaf)' }} />)}</span>
             </button>
             <div className="hidden gap-1 md:grid">{items.slice(0, 3).map((x) => <TaskCard key={x.id} task={x} project={pm.get(x.projectId ?? '')} day={now.day} time={now.time} isPicked={sel.has(x.id)} small />)}
@@ -188,7 +188,7 @@ export function Inbox() {
   return (
     <div>
       <div className="flex items-center justify-between gap-2"><h1 className="text-2xl font-extrabold">{t('Chưa xếp ngày')}</h1><SelectButton tasks={items} /></div>
-      <p className="mb-4 text-sm text-mut">{t('Việc chưa có ngày nằm ở đây. Cho mỗi việc một ngày là xong.')}</p>
+      
       {!items.length && <Empty icon={<InboxIcon />} title={t('Không còn việc nào chưa xếp ngày')}>{t('Mọi việc đều đã có ngày.')}</Empty>}
       <div className="grid gap-4">{items.slice(0, 100).map((x) => (
         <div key={x.id}>

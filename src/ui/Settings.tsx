@@ -22,7 +22,7 @@ import { useInbox } from './Plan'
 import { go, say, sheet } from './state'
 
 const Box = ({ title, children }: { title: string; children: ReactNode }) => <section className="card mb-4 break-inside-avoid p-4"><h2 className="mb-3 text-lg font-bold">{title}</h2><div className="grid gap-3">{children}</div></section>
-const Item = ({ icon, label, onClick, right, hint }: { icon: ReactNode; label: string; onClick: () => void; right?: ReactNode; hint?: string }) => <button className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 font-semibold last:border-0" onClick={onClick}><span className="text-leaf">{icon}</span><span className="min-w-0 flex-1">{label}{hint && <span className="block text-sm font-normal text-mut">{hint}</span>}</span>{right}<ChevronRight size={18} className="text-mut" /></button>
+const Item = ({ icon, label, onClick, right }: { icon: ReactNode; label: string; onClick: () => void; right?: ReactNode }) => <button className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 font-semibold last:border-0" onClick={onClick}><span className="text-leaf">{icon}</span><span className="min-w-0 flex-1">{label}</span>{right}<ChevronRight size={18} className="text-mut" /></button>
 
 export function SyncBadge() {
   const s = session.use()!
@@ -36,7 +36,7 @@ export function More() {
     <div><h1 className="mb-1 text-2xl font-extrabold">{t('Thêm')}</h1><div className="mb-4 text-mut"><SyncBadge /></div>
       <div className="grid items-start gap-4 xl:grid-cols-2">
       <div className="card overflow-hidden">
-        {rest.filter((m) => !first.includes(m)).map((m) => <Item key={m.id} icon={m.icon} label={t(m.label)} hint={t(m.hint)} right={m.id === 'inbox' && n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go(m.path)} />)}
+        {rest.filter((m) => !first.includes(m)).map((m) => <Item key={m.id} icon={m.icon} label={t(m.label)} right={m.id === 'inbox' && n > 0 && <span className="chip bg-pink">{n}</span>} onClick={() => go(m.path)} />)}
         <Item icon={<SlidersHorizontal />} label={t('Sắp xếp thanh điều hướng')} onClick={() => sheet.set({ type: 'nav' })} />
       </div>
       <div className="card overflow-hidden">
@@ -62,7 +62,7 @@ export function Settings() {
           <p className="text-sm">{t('Đang đăng nhập:')} <b className="wrap-anywhere">{s.account.email}</b></p>
           <div className="flex flex-wrap gap-2"><button className="btn" onClick={syncNow}>{t('Đồng bộ ngay')}</button>
             <button className="btn" disabled={busy} onClick={() => act(async () => { if (!(await signOut({ wipe: true }))) say(t('Còn thay đổi chưa đồng bộ. Hãy nối mạng rồi đăng xuất.'), undefined, 'error') })}>{t('Đăng xuất')}</button></div>
-        </> : hasServer ? <><p className="text-sm text-mut">{t('Đăng nhập để dùng cùng dữ liệu trên iPhone, iPad và laptop. Việc đã ghi trên máy này được giữ lại.')}</p><button className="btn pri" onClick={() => sheet.set({ type: 'auth' })}>{t('Đăng nhập')}</button></>
+        </> : hasServer ? <><p className="text-sm text-mut">{t('Dùng chung dữ liệu trên mọi thiết bị. Việc trên máy này được giữ lại.')}</p><button className="btn pri" onClick={() => sheet.set({ type: 'auth' })}>{t('Đăng nhập')}</button></>
           : <p className="text-sm text-mut">{t('Bản này chưa nối máy chủ, nên dữ liệu chỉ nằm trên máy này. Hãy xuất tệp sao lưu thường xuyên.')}</p>}
       </Box>
       <Box title={t('Nhắc việc')}>
@@ -89,8 +89,8 @@ export function Settings() {
         <button className="btn" onClick={() => sheet.set({ type: 'nav' })}><SlidersHorizontal size={18} />{t('Sắp xếp thanh điều hướng')}</button>
         <Seg label={t('Ngôn ngữ')} value={cfg.lang} set={(lang) => set({ lang })} opts={[['vi', 'Tiếng Việt'], ['en', 'English']]} />
       </Box>
-      {hasServer && <Box title={t('Lịch')}><p className="text-sm text-mut">{t('Xem cuộc hẹn từ Google, Apple, Outlook cạnh việc của bạn, và đưa việc sang app lịch.')}</p><button className="btn" onClick={() => sheet.set({ type: 'calendar' })}><CalendarDays size={18} />{t('Nối lịch')}</button></Box>}
-      {ready && <Box title={t('Trợ lý AI')}><p className="text-sm text-mut">{t('Chia nhỏ việc, gợi ý kế hoạch trong ngày, tóm tắt tuần. Chỉ chạy khi bạn bấm nút, và bạn duyệt trước khi có gì được thêm.')}</p><label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-6 flex-none accent-brand" checked={cfg.ai} onChange={(e) => set({ ai: e.target.checked })} />{t('Bật trợ lý AI')}</label><p className="text-xs text-mut">{t('Khi bạn bấm, nội dung liên quan (tên việc, ghi chú, dự án, hạn, câu trả lời review) được gửi tới Anthropic để xử lý và có thể được lưu ở đó tới 30 ngày.')}</p></Box>}
+      {hasServer && <Box title={t('Lịch')}><button className="btn" onClick={() => sheet.set({ type: 'calendar' })}><CalendarDays size={18} />{t('Nối lịch')}</button></Box>}
+      {ready && <Box title={t('Trợ lý AI')}><p className="text-sm text-mut">{t('Chỉ chạy khi bạn bấm nút, và bạn duyệt trước khi có gì được thêm.')}</p><label className="flex min-h-11 items-center gap-3 font-semibold"><input type="checkbox" className="size-6 flex-none accent-brand" checked={cfg.ai} onChange={(e) => set({ ai: e.target.checked })} />{t('Bật trợ lý AI')}</label><p className="text-xs text-mut">{t('Khi bạn bấm, nội dung liên quan (tên việc, ghi chú, dự án, hạn, câu trả lời review) được gửi tới Anthropic để xử lý và có thể được lưu ở đó tới 30 ngày.')}</p></Box>}
       <Box title={t('Dữ liệu')}>
         <div className="flex flex-wrap gap-2"><button className="btn" onClick={exportJson}><Download size={18} />{t('Sao lưu JSON')}</button><button className="btn" onClick={exportCsv}><Download size={18} />{t('Xuất CSV')}</button><button className="btn" onClick={() => sheet.set({ type: 'import' })}><FileUp size={18} />{t('Nhập dữ liệu')}</button>{hasServer && <button className="btn" onClick={() => sheet.set({ type: 'backup' })}><History size={18} />{t('Khôi phục bản cũ')}</button>}</div>
       </Box>
@@ -235,7 +235,7 @@ export function NavSheet() {
   const move = (i: number, d: number) => { const a = [...ids]; [a[i], a[i + d]] = [a[i + d], a[i]]; save2(a) }
   return (
     <Modal title={t('Sắp xếp thanh điều hướng')}>
-      <p className="mb-3 text-sm text-mut">{t('Điện thoại hiện 3 mục đầu, iPad và laptop hiện tất cả. Mục đã tắt vẫn nằm trong Mục khác.')}</p>
+      <p className="mb-3 text-sm text-mut">{t('Điện thoại chỉ hiện 3 mục đầu.')}</p>
       <ul className="grid gap-1">{[...nav, ...off].map((m) => { const i = nav.indexOf(m), on = i >= 0; return (
         <li key={m.id} className="flex items-center rounded-xl bg-soft pl-3"><label className="flex min-h-12 min-w-0 flex-1 items-center gap-3 font-semibold"><input type="checkbox" className="size-6 flex-none accent-brand" checked={on} disabled={m.id === 'today'} onChange={(e) => save2(e.target.checked ? [...ids, m.id] : ids.filter((x) => x !== m.id))} /><span className="text-leaf">{m.icon}</span><span className="truncate">{t(m.label)}</span></label>
           {on && <><button className="icon" aria-label={t('Đưa lên') + ': ' + t(m.label)} disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={18} /></button><button className="icon" aria-label={t('Đưa xuống') + ': ' + t(m.label)} disabled={i === nav.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} /></button></>}</li>) })}</ul>

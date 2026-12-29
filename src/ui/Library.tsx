@@ -32,7 +32,7 @@ export function LibraryPage() {
       {all.length > 0 && <>
         <Seg label={t('Trạng thái')} value={state} set={(v) => setQuery({ state: v }, true)} opts={STATES.map(([s, l]) => [s, `${t(l)} · ${count(s)}`])} />
         <div className="my-3 flex flex-wrap gap-2">
-          <select className="min-h-11 rounded-full border border-line bg-card px-3 text-sm! font-semibold" aria-label={t('Loại')} value={type} onChange={(e) => setQuery({ type: e.target.value || null }, true)}><option value="">{t('Mọi loại')}</option>{Object.entries(TYPES).map(([k, x]) => <option key={k} value={k}>{t(x.name)}</option>)}</select>
+          <select className="min-h-11 rounded-xl border border-line bg-card px-3 text-sm! font-semibold" aria-label={t('Loại')} value={type} onChange={(e) => setQuery({ type: e.target.value || null }, true)}><option value="">{t('Mọi loại')}</option>{Object.entries(TYPES).map(([k, x]) => <option key={k} value={k}>{t(x.name)}</option>)}</select>
           <input type="search" className="field min-w-0 flex-1 basis-40 rounded-full!" aria-label={t('Tìm trong thư viện')} placeholder={t('Tìm tên, tác giả, trích dẫn')} value={find} onChange={(e) => setFind(e.target.value)} />
         </div></>}
       {!list.length && <Empty icon={<LibraryBig />} title={all.length ? t('Không có mục nào ở đây') : t('Thư viện trống')}>{t('Ghi lại sách, phim, series, podcast bạn muốn xem và đang xem tới đâu.')}</Empty>}

@@ -20,8 +20,8 @@ export function useGate() {
 export function Start() {
   return (
     <main className="mx-auto grid min-h-dvh max-w-sm content-center gap-6 px-5 py-10">
-      <div className="text-center"><img src="/cow.svg" alt="" width="64" height="64" className="mx-auto mb-4 rounded-2xl bg-brand" /><h1 className="text-2xl font-extrabold">Embo Daily</h1>
-        <p className="mt-2 text-mut">{t('Biết ngay hôm nay làm gì. Đăng nhập để dùng cùng dữ liệu trên iPhone, iPad và laptop.')}</p></div>
+      <div className="text-center"><img src="/cow.webp" alt="" width="72" height="72" className="mx-auto mb-4 rounded-2xl bg-brand" /><h1 className="text-2xl font-extrabold">Embo Daily</h1>
+        <p className="mt-2 text-mut">{t('Biết ngay hôm nay làm gì.')}</p></div>
       <section className="card p-4" aria-label={t('Đăng nhập')}><AuthForm /></section>
       <div className="text-center"><button className="btn w-full" onClick={() => { ls.set(GUEST, '1'); guest.set(true) }}>{t('Dùng thử, chưa cần tài khoản')}</button>
         <p className="mt-2 text-sm text-mut">{t('Dữ liệu chỉ nằm trên máy này. Đăng nhập sau vẫn mang theo được.')}</p></div>

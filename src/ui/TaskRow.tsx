@@ -22,9 +22,9 @@ function activate(e: MouseEvent, id: string) {
   openTask(id)
 }
 
-interface P { task: Task; project?: Project; day: string; time: string; isPicked: boolean; isOpen: boolean; scope?: string }
+interface P { task: Task; project?: Project; day: string; time: string; isPicked: boolean; isOpen: boolean; scope?: string; quiet?: boolean }
 
-export const TaskRow = memo(function TaskRow({ task, project, day, time, isPicked, isOpen, scope = 'l' }: P) {
+export const TaskRow = memo(function TaskRow({ task, project, day, time, isPicked, isOpen, scope = 'l', quiet }: P) {
   const face = useRef<HTMLDivElement>(null), under = useRef<HTMLDivElement>(null)
   const sw = useRef<{ x: number; y: number; dx: number; on: boolean; id: number } | null>(null)
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: scope + ':' + task.id, data: { task: task.id } })
@@ -77,14 +77,13 @@ export const TaskRow = memo(function TaskRow({ task, project, day, time, isPicke
         <CheckBox done={done} label={t('Xong') + ': ' + task.title} onClick={() => setDone([task.id], !done)} />
         <button data-main className="min-w-0 flex-1 rounded-xl py-2.5 pr-3" onClick={(e) => activate(e, task.id)} aria-pressed={isPicked || undefined}>
           <span className={'block font-semibold leading-snug wrap-anywhere ' + (done ? 'text-mut line-through' : '')}>{task.title || t('(chưa đặt tên)')}</span>
-          {task.nextStep && !done && <span className="mt-0.5 block truncate text-sm text-mut">{t('Bước tiếp theo')}: {task.nextStep}</span>}
+          {task.nextStep && !done && <span className="mt-0.5 block truncate text-sm text-mut">→ {task.nextStep}</span>}
           <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
             {project && <ProjectChip p={project} />}
             {!done && <PriorityChip p={task.priority} />}
-            <DueText task={task} day={day} time={time} />
+            <DueText task={task} day={day} time={time} quiet={quiet} />
             {task.repeat && <Repeat size={14} className="text-mut" aria-label={t('Lặp lại')} />}
             {steps > 0 && <span className="inline-flex items-center gap-1 text-xs text-mut"><ListChecks size={14} />{task.checklist.filter((c) => c.done).length}/{steps}</span>}
-            {task.duration && <span className="text-xs text-mut">{t('{n} phút', { n: task.duration })}</span>}
           </span>
         </button>
         <div className="quick absolute right-1 top-1/2 -translate-y-1/2 rounded-xl border border-line bg-card shadow-sm" onPointerDown={(e) => e.stopPropagation()}>
@@ -110,7 +109,7 @@ export const TaskCard = memo(function TaskCard({ task, project, day, time, isPic
       {!small && task.nextStep && !done && <span className="mt-0.5 block truncate text-xs text-mut">→ {task.nextStep}</span>}
       <span className="mt-1 flex flex-wrap items-center gap-1.5 empty:hidden">
         {!done && !small && <PriorityChip p={task.priority} />}
-        {small ? !done && (task.dueDate && task.dueDate < day ? <DueText task={task} day={day} /> : (task.priority === 1 || task.dueTime) && <span className="text-xs text-mut">{task.priority === 1 && <b className="text-hot">{t('Cao')} </b>}{task.dueTime}</span>) : <DueText task={task} day={day} time={time} />}
+        {small ? !done && (task.dueDate && task.dueDate < day ? <DueText task={task} day={day} /> : (task.priority === 1 || task.dueTime) && <span className="inline-flex items-center gap-1 text-xs text-mut">{task.priority === 1 && <PriorityChip p={1} />}{task.dueTime}</span>) : <DueText task={task} day={day} time={time} />}
       </span>
       {!small && n > 0 && <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line"><span className="block h-full bg-brand" style={{ width: `${(k / n) * 100}%` }} /></span>}
     </button>

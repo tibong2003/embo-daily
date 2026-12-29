@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Ellipsis, X } from 'lucide-react'
+import { Check, ChevronDown, Ellipsis, Flag, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Project, Task } from '../data/types'
@@ -10,7 +10,6 @@ import { atom, sheet } from './state'
 
 export const tint = (p?: Project | null) => `var(--${p?.color ?? 'soft'})`
 export const PRIO = { 1: 'Cao', 2: 'Vừa', 3: 'Thấp' } as const
-const PBG = { 1: 'bg-pink', 2: 'bg-yellow', 3: 'bg-sky' } as const
 
 export function Modal({ title, children, onClose, top, focus }: { title: string; children: ReactNode; onClose?: () => void; top?: boolean; focus?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -42,16 +41,19 @@ export function CheckBox({ done, onClick, label, size = 22 }: { done: boolean; o
     </button>
   )
 }
-export const PriorityChip = ({ p }: { p: Task['priority'] }) => (p ? <span className={'chip ' + PBG[p]}>{t(PRIO[p])}</span> : null)
+/** Cao: cờ đặc. Vừa: cờ viền. Thấp: không cần nhắc trên danh sách. */
+export const PriorityChip = ({ p }: { p: Task['priority'] }) => (p === 1 || p === 2 ? <span className={'relative inline-flex ' + (p === 1 ? 'text-hot' : 'text-mut')} title={t('Ưu tiên') + ': ' + t(PRIO[p])}><Flag size={14} fill={p === 1 ? 'currentColor' : 'none'} aria-hidden /><span className="sr-only">{t(PRIO[p])}</span></span> : null)
 export const ProjectChip = ({ p }: { p?: Project }) => (p ? <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-mut"><span className="size-2.5 flex-none rounded-full border border-edge" style={{ background: tint(p) }} /><span className="truncate">{p.icon} {p.name}</span></span> : null)
 
-export function DueText({ task, day, time }: { task: Task; day: string; time?: string }) {
+/** quiet: đang ở trang Hôm nay, khỏi nhắc lại chữ “Hôm nay” */
+export function DueText({ task, day, time, quiet }: { task: Task; day: string; time?: string; quiet?: boolean }) {
   const n = daysLate(task, day)
   if (n === null) return task.completedAt && task.dueDate ? <span className="text-xs text-mut">{dm(task.dueDate)}</span> : null
   const hm = task.dueTime ? ` · ${task.dueTime}` : ''
   if (n > 0) return <span className="text-xs font-bold text-hot">{t('Trễ {n} ngày', { n })}</span>
   if (n === 0) {
     const past = task.dueTime && time && task.dueTime < time
+    if (quiet && !past) return task.dueTime ? <span className="text-xs text-mut">{task.dueTime}</span> : null
     return <span className={'text-xs ' + (past ? 'font-bold text-hot' : 'font-semibold text-leaf')}>{past ? t('Quá giờ') : t('Hôm nay')}{hm}</span>
   }
   return <span className="text-xs text-mut">{n === -1 ? t('Ngày mai') : n >= -7 ? t('Còn {n} ngày', { n: -n }) : dm(task.dueDate!)}{hm}</span>
@@ -99,7 +101,7 @@ export function Fold({ id, icon, title, note, children }: { id: string; icon: Re
   return (
     <div className="border-b border-line last:border-0">
       <button className="flex min-h-12 w-full items-center gap-3 px-4 text-sm font-semibold" aria-expanded={open} onClick={() => flipFold(id)}><span className="text-leaf">{icon}</span><span className="min-w-0 flex-1">{title}</span>{note && <span className="font-normal text-mut">{note}</span>}<ChevronDown size={18} className={'flex-none text-mut ' + (open ? 'rotate-180' : '')} /></button>
-      {open && children && <div className="px-4 pb-4">{children}</div>}
+      {open && children && <div className="enter px-4 pb-4">{children}</div>}
     </div>
   )
 }
