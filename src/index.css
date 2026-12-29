@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Skill cho Claude, không phải mã của app */
+@source not '../.claude';
 
 @font-face { font-family: 'BVP'; font-weight: 400; font-display: swap; src: url('./fonts/be-vietnam-pro-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'BVP'; font-weight: 600; font-display: swap; src: url('./fonts/be-vietnam-pro-latin-600-normal.woff2') format('woff2'); }
